@@ -124,7 +124,7 @@ function profileForm() {
   const p = state.profile;
   modal(
     "Perfil profissional",
-    `<div class="fields">${field("Nome profissional", "name", p.name, "text", 'required maxlength="140"')}${field("CRP", "crp", p.crp, "text", 'maxlength="30"')}${field("Cidade", "city", p.city, "text", 'maxlength="100"')}${field("E-mail", "email", p.email, "email", 'maxlength="150"')}${field("Título profissional", "title", p.title || "Psicólogo(a)", "text", 'maxlength="100"')}${field("Nome do consultório", "clinic", p.clinic || "", "text", 'maxlength="140"')}${field("Abordagem / área de atuação", "approach", p.approach || "", "text", 'maxlength="140"')}${field("CPF ou CNPJ (usado em recibos)", "document", p.document ? fmtDoc(p.document) : "", "text", 'inputmode="numeric" maxlength="18"')}${area("Endereço do consultório (usado em recibos)", "address", p.address || "", 'maxlength="300" rows="2"')}</div>`,
+    `<div class="fields">${field("Nome profissional", "name", p.name, "text", 'required maxlength="140"')}${field(KI().council, "crp", p.crp, "text", 'maxlength="30"')}${field("Cidade", "city", p.city, "text", 'maxlength="100"')}${field("E-mail", "email", p.email, "email", 'maxlength="150"')}${field("Título profissional", "title", p.title || KI().title, "text", 'maxlength="100"')}${field("Nome do consultório", "clinic", p.clinic || "", "text", 'maxlength="140"')}${field("Abordagem / área de atuação", "approach", p.approach || "", "text", 'maxlength="140"')}${field("CPF ou CNPJ (usado em recibos)", "document", p.document ? fmtDoc(p.document) : "", "text", 'inputmode="numeric" maxlength="18"')}${area("Endereço do consultório (usado em recibos)", "address", p.address || "", 'maxlength="300" rows="2"')}</div>`,
     "profile",
   );
 }

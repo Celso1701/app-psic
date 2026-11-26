@@ -109,6 +109,10 @@ function validateData(d) {
     "expenses",
     "documents",
     "files",
+    "medications",
+    "allergies",
+    "exams",
+    "scales",
     "audit",
   ]) {
     if (!Array.isArray(d[s]) || d[s].length > 50000) throw Error("Estrutura de backup inválida.");
@@ -119,6 +123,18 @@ function validateData(d) {
       ids.add(x.id);
     }
   }
+  const m = d.profile.modules;
+  if (m !== undefined && (typeof m !== "object" || Array.isArray(m) || !m)) throw Error("Parâmetros inválidos no backup.");
+  if (!Number.isInteger(d.profile.returnDays) || d.profile.returnDays < 1 || d.profile.returnDays > 730)
+    throw Error("Regra de retorno inválida no backup.");
+  if (!Number.isInteger(d.profile.retentionYears) || d.profile.retentionYears < 1 || d.profile.retentionYears > 100)
+    throw Error("Prazo de guarda inválido no backup.");
+  const pids = new Set(d.patients.map((p) => p.id));
+  for (const c of ["medications", "allergies", "exams", "scales"])
+    for (const x of d[c]) if (!pids.has(x.patientId)) throw Error("Registro clínico sem paciente no backup.");
+  for (const x of d.scales)
+    if (!["PHQ-9", "GAD-7"].includes(x.scale) || !Number.isInteger(x.total) || x.total < 0 || x.total > 27)
+      throw Error("Escala inválida no backup.");
   const isDate = (x) =>
     typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x) && !isNaN(new Date(x + "T12:00:00"));
   for (const p of d.patients)
@@ -253,6 +269,17 @@ async function writeVault(env, expected, k = spaceKey) {
       );
   });
 }
+/** Apaga todos os espaços deste aparelho e a profissão escolhida. Sem volta. */
+async function wipeDevice() {
+  await new Promise((res, rej) => {
+    const tx = db.transaction("vault", "readwrite");
+    tx.objectStore("vault").clear();
+    tx.oncomplete = res;
+    tx.onerror = () => rej(tx.error);
+  });
+  clearDeviceKind();
+  hasSpaces = false;
+}
 async function commit(mut, action, entity = "") {
   if (busy) throw Error("Aguarde a operação em andamento.");
   busy = true;
@@ -302,6 +329,7 @@ async function unlock(pass) {
     demo = false;
     authMode = "auto";
     lastActivity = Date.now();
+    setDeviceKind(valid.profile.kind);
     render();
     return;
   }
@@ -312,11 +340,15 @@ async function unlock(pass) {
   );
 }
 async function setup(v) {
-  if (v.password.length < 10) throw Error("Use uma senha com pelo menos 10 caracteres.");
+  const prob = passwordProblem(v.password);
+  if (prob) throw Error(prob);
   if (v.password !== v.confirm) throw Error("As senhas não conferem.");
-  const kind = v.kind || "psicologia";
-  if (!SPACE_KINDS[kind]?.enabled) throw Error("Este tipo de espaço ainda não está disponível.");
   const keys = await vaultKeys();
+  const fixed = deviceKind();
+  const kind = fixed || v.kind;
+  if (!SPACE_KINDS[kind]?.enabled) throw Error("Escolha a sua profissão para continuar.");
+  if (keys.length && !ALLOW_MULTI_SPACE) throw Error("Este aparelho já tem um espaço. Entre com a senha dele.");
+  if (v.kind && fixed && v.kind !== fixed) throw Error("Este aparelho já está configurado para outra profissão.");
   if (keys.length && (await passwordOpensSpace(v.password, null)))
     throw Error("Esta senha já abre outro espaço neste navegador. Escolha uma senha diferente.");
   const sk = keys.includes("main") ? "space:" + uid() : "main",
@@ -334,11 +366,29 @@ async function setup(v) {
   authMode = "auto";
   envelope = { ...e, rev };
   demo = false;
+  setDeviceKind(kind);
   location.hash = "home";
   render();
 }
 
 Object.assign(SUBMITS, {
+  async "wipe-device"(v) {
+    if (v.word.trim() !== "APAGAR") throw Error("Digite APAGAR, em maiúsculas, para confirmar.");
+    if (!(await passwordOpensSpace(v.password, null))) throw Error("Senha incorreta. Nada foi apagado.");
+    await wipeDevice();
+    closeModal();
+    resetAI();
+    if (typeof tourStop === "function") tourStop();
+    state = null;
+    key = null;
+    envelope = null;
+    spaceKey = "main";
+    demo = false;
+    pageDirty = false;
+    authMode = "auto";
+    authScreen();
+    toast("Dados deste aparelho apagados.");
+  },
   setup: (v) => setup(v),
   unlock: (v) => unlock(v.password),
 });

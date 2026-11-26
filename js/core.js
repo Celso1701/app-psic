@@ -5,7 +5,7 @@
 // (btn, field, select…), consultas ao estado e os registros ACTIONS/SUBMITS.
 // Não acessa o banco nem a rede.
 // ===========================================================================
-const VERSION = "0.6.0",
+const VERSION = "1.06.3",
   DB_NAME = "psicologia-local-v1",
   STORE = "vault",
   ITER = 310000;
@@ -56,9 +56,55 @@ let state = null,
 
 /** Tipos de espaço. Cada espaço pertence a um único profissional e não compartilha dados. */
 const SPACE_KINDS = {
-  psicologia: { label: "Psicologia", title: "Psicólogo(a)", council: "CRP", enabled: true },
-  psiquiatria: { label: "Psiquiatria", title: "Médico(a) psiquiatra", council: "CRM", enabled: false },
+  psicologia: {
+    label: "Psicologia", title: "Psicólogo(a)", council: "CRP", enabled: true, brand: "Psicologia",
+    tagline: "Espaço de cuidado", person: "psicólogo(a)", retentionYears: 5,
+    retentionNote: "Um modelo do CRP-PR cita 5 anos para registros documentais e 20 anos para prontuários.",
+    pick: "Sou psicólogo(a)", pickNote: "Registro documental, pacotes, documentos e tutorial.",
+  },
+  psiquiatria: {
+    label: "Psiquiatria", title: "Médico(a) psiquiatra", council: "CRM", enabled: true, brand: "Psiquiatria",
+    tagline: "Espaço de cuidado", person: "médico(a) psiquiatra", retentionYears: 20,
+    retentionNote: "Para prontuário médico, a regra usualmente citada é de 20 anos.",
+    pick: "Sou médico(a) psiquiatra", pickNote: "Evolução, medicações, escalas, atestado e consentimento.",
+  },
 };
+/** Permite criar mais de um espaço no aparelho. Fica desligado: um espaço por aparelho. */
+let ALLOW_MULTI_SPACE = false;
+const DEVICE_KEY = "psi-device-kind";
+/** Profissão fixada neste aparelho (conveniência, não segurança: quem limpa o navegador recomeça). */
+function deviceKind() {
+  try {
+    const k = localStorage.getItem(DEVICE_KEY);
+    return SPACE_KINDS[k]?.enabled ? k : "";
+  } catch {
+    return "";
+  }
+}
+function setDeviceKind(k) {
+  try {
+    if (SPACE_KINDS[k]) localStorage.setItem(DEVICE_KEY, k);
+  } catch {}
+}
+function clearDeviceKind() {
+  try {
+    localStorage.removeItem(DEVICE_KEY);
+  } catch {}
+}
+/** Tipo do espaço aberto (ou do aparelho, na tela de entrada). */
+const kindOf = () => (typeof state !== "undefined" && state?.profile?.kind) || deviceKind() || "psicologia";
+const KI = () => SPACE_KINDS[kindOf()];
+const isPsiq = () => kindOf() === "psiquiatria";
+const MODULES = {
+  medications: "Medicações em uso",
+  allergies: "Alergias",
+  exams: "Exames",
+  scales: "Escalas PHQ-9 e GAD-7",
+  returns: "Retorno em dias",
+  certificates: "Atestado e declaração médica",
+};
+const modOn = (m) => !isPsiq() || state?.profile?.modules?.[m] !== false;
+
 
 const icons = {
   home: '<path d="m3 10 9-7 9 7v10H3z"/><path d="M9 20v-7h6v7"/>',
@@ -143,13 +189,24 @@ function missingSessions() {
 const ACTIONS = {};
 const SUBMITS = {};
 
-const SCHEMA = 2;
+const PASS_MIN = 5,
+  PASS_MAX = 50,
+  PASS_TIP =
+    "Use de 5 a 50 caracteres. Para melhorar a segurança, recomendamos incluir 1 letra maiúscula, 1 minúscula, 1 número e 1 símbolo.";
+/** Regra da senha NOVA: só o tamanho é obrigatório; mistura de caracteres é recomendação. */
+function passwordProblem(p) {
+  p = String(p ?? "");
+  if (p.length < PASS_MIN) return `Use uma senha com pelo menos ${PASS_MIN} caracteres.`;
+  if (p.length > PASS_MAX) return `Use uma senha com no máximo ${PASS_MAX} caracteres.`;
+  return "";
+}
+const SCHEMA = 3;
 
 function blank(kind = "psicologia") {
   return {
     app: "PsicologiaLocal",
     schema: SCHEMA,
-    profile: { name: "", crp: "", city: "", email: "", kind },
+    profile: { name: "", crp: "", city: "", email: "", kind, modules: {}, returnDays: 30, retentionYears: SPACE_KINDS[kind]?.retentionYears || 5 },
     patients: [],
     appointments: [],
     notes: [],
@@ -159,20 +216,34 @@ function blank(kind = "psicologia") {
     expenses: [],
     documents: [],
     files: [],
+    medications: [], // psiquiatria: medicações em uso (registro, não é receita)
+    allergies: [],
+    exams: [],
+    scales: [], // psiquiatria: PHQ-9 e GAD-7
     audit: [],
     lastBackup: null,
   };
 }
 
-/** Atualiza dados do esquema 1 (v0.4/v0.5) para o 2. Só acrescenta; nada é removido. */
+/** Atualiza dados de esquemas antigos (1 e 2) para o 3. Só acrescenta; nada é removido. */
 function migrate(d) {
   if (!d || d.app !== "PsicologiaLocal") return d;
   if (d.schema === 1) {
-    d.schema = SCHEMA;
+    d.schema = 2;
     d.privateNotes = d.privateNotes || [];
     d.packages = d.packages || [];
     if (d.profile) d.profile.kind = d.profile.kind || "psicologia";
     for (const f of d.files || []) if (typeof f.restricted !== "boolean") f.restricted = false;
+  }
+  if (d.schema === 2) {
+    d.schema = 3;
+    for (const c of ["medications", "allergies", "exams", "scales"]) d[c] = d[c] || [];
+    if (d.profile) {
+      const k = d.profile.kind || "psicologia";
+      d.profile.modules = d.profile.modules || {};
+      if (typeof d.profile.returnDays !== "number") d.profile.returnDays = 30;
+      if (typeof d.profile.retentionYears !== "number") d.profile.retentionYears = SPACE_KINDS[k]?.retentionYears || 5;
+    }
   }
   return d;
 }

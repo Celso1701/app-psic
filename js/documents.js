@@ -7,7 +7,7 @@
 function docContent(d) {
   const p = d.snapshot?.patient || pBy(d.patientId);
   return d.type === "Declaração de comparecimento"
-    ? `Declara-se, para ${d.purpose}, que ${p.name} compareceu ao atendimento psicológico em ${fmt(d.date)}, das ${d.start} às ${d.end}.`
+    ? `Declara-se, para ${d.purpose}, que ${p.name} compareceu ao atendimento ${isPsiq() ? "psiquiátrico" : "psicológico"} em ${fmt(d.date)}, das ${d.start} às ${d.end}.`
     : d.text || "";
 }
 
@@ -25,7 +25,7 @@ function documentForm(patientId, id) {
   if (id && docStatus(d) !== "Rascunho") throw Error("Documento emitido preservado. Crie uma nova versão.");
   modal(
     "Documento guiado",
-    `<input type="hidden" name="id" value="${esc(id || "")}"><div class="fields">${patientSelect(d.patientId || patientId)}${select("1. Qual documento?", "type", ["Declaração de comparecimento", "Orientações", "Encaminhamento"], d.type)}${field("2. Para quem? Destinatário", "recipient", d.recipient || "", "text", 'required maxlength="200"')}${field("3. Para qual finalidade?", "purpose", d.purpose || "", "text", 'required maxlength="300"')}${select("Atendimento realizado (para declaração)", "appointmentId", [["", "Selecione uma sessão concluída"], ...state.appointments.filter((a) => a.status === "Concluído").map((a) => [a.id, `${pName(a.patientId)} · ${fmt(a.date)} ${a.time}`])], d.appointmentId || "")}${area("Conteúdo profissional (orientações ou encaminhamento)", "text", d.text || "", 'maxlength="15000"')}${select("Origem do conteúdo", "contentSource", ["Escrito pelo profissional", "Auxílio de IA, revisado pelo profissional", "Documento externo, revisado pelo profissional"], d.contentSource)}</div><p class="source-box">Nome e CRP vêm do cadastro. Na declaração, data e horários vêm da sessão concluída selecionada. Não incluir sintomas ou diagnóstico. Os demais textos são escritos ou revisados por você.</p><p class="form-note">Encaminhamentos que exigem relatório ou laudo precisam da modalidade e estrutura adequadas; este formulário não substitui esses documentos.</p>`,
+    `<input type="hidden" name="id" value="${esc(id || "")}"><div class="fields">${patientSelect(d.patientId || patientId)}${select("1. Qual documento?", "type", ["Declaração de comparecimento", "Orientações", "Encaminhamento"], d.type)}${field("2. Para quem? Destinatário", "recipient", d.recipient || "", "text", 'required maxlength="200"')}${field("3. Para qual finalidade?", "purpose", d.purpose || "", "text", 'required maxlength="300"')}${select("Atendimento realizado (para declaração)", "appointmentId", [["", "Selecione uma sessão concluída"], ...state.appointments.filter((a) => a.status === "Concluído").map((a) => [a.id, `${pName(a.patientId)} · ${fmt(a.date)} ${a.time}`])], d.appointmentId || "")}${area("Conteúdo profissional (orientações ou encaminhamento)", "text", d.text || "", 'maxlength="15000"')}${select("Origem do conteúdo", "contentSource", ["Escrito pelo profissional", "Auxílio de IA, revisado pelo profissional", "Documento externo, revisado pelo profissional"], d.contentSource)}</div><p class="source-box">Nome e ${KI().council} vêm do cadastro. Na declaração, data e horários vêm da sessão concluída selecionada. Não incluir sintomas ou diagnóstico. Os demais textos são escritos ou revisados por você.</p><p class="form-note">Encaminhamentos que exigem relatório ou laudo precisam da modalidade e estrutura adequadas; este formulário não substitui esses documentos.</p>`,
     "guided-document",
     "Salvar rascunho",
   );
@@ -37,14 +37,14 @@ function printDocument(id) {
   const pro = d.snapshot?.professional || state.profile;
   modal(
     "Revisão do documento",
-    `<p><b>${esc(d.type)}</b> · ${docStatus(d)} · versão ${d.version || 1}</p><p>Destinatário: ${esc(d.recipient || "Não informado")}<br>Finalidade: ${esc(d.purpose)}</p><pre class="document-text">${esc(docContent(d))}</pre><p>${esc(pro.name)} · CRP ${esc(pro.crp)}</p><div class="source-box"><b>Origem das informações</b><br>Identificação: ${d.snapshot ? "cadastro preservado na emissão" : "cadastro atual"}<br>Atendimento: ${GUIDED[d.type] ? "gerado por modelo do aplicativo; confira cada trecho" : d.appointmentId ? "sessão vinculada" : "registro manual anterior, a conferir"}<br>Conteúdo: ${esc(d.contentSource || "Registro anterior, origem não informada")}</div><p class="form-note">Emitir preserva esta versão. Não assina nem entrega automaticamente.</p>${btn("Abrir impressão / PDF", "doc-window", `data-id="${d.id}"`)}`,
+    `<p><b>${esc(d.type)}</b> · ${docStatus(d)} · versão ${d.version || 1}</p><p>Destinatário: ${esc(d.recipient || "Não informado")}<br>Finalidade: ${esc(d.purpose)}</p><pre class="document-text">${esc(docContent(d))}</pre><p>${esc(pro.name)} · ${KI().council} ${esc(pro.crp)}</p><div class="source-box"><b>Origem das informações</b><br>Identificação: ${d.snapshot ? "cadastro preservado na emissão" : "cadastro atual"}<br>Atendimento: ${GUIDED[d.type] ? "gerado por modelo do aplicativo; confira cada trecho" : d.appointmentId ? "sessão vinculada" : "registro manual anterior, a conferir"}<br>Conteúdo: ${esc(d.contentSource || "Registro anterior, origem não informada")}</div><p class="form-note">Emitir preserva esta versão. Não assina nem entrega automaticamente.</p>${btn("Abrir impressão / PDF", "doc-window", `data-id="${d.id}"`)}`,
   );
 }
 
 function issueDocumentForm(id) {
   const d = state.documents.find((x) => x.id === id);
   if (!d.recipient || !d.purpose || !state.profile.name || !state.profile.crp)
-    throw Error("Confira destinatário, finalidade, nome profissional e CRP.");
+    throw Error(`Confira destinatário, finalidade, nome profissional e ${KI().council}.`);
   if (d.type === "Declaração de comparecimento" && !d.appointmentId)
     throw Error("Edite e vincule uma sessão concluída.");
   if (d.type === "Recibo para reembolso" && !validDoc(state.profile.document))
@@ -76,7 +76,7 @@ function openDocumentWindow(id) {
     w = window.open("", "_blank");
   if (!w) throw Error("Permita a abertura da janela para imprimir.");
   w.document.write(
-    `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>${esc(d.type)}</title><style>body{font:17px/1.8 Georgia;margin:40px}pre{white-space:pre-wrap;font:inherit}button{padding:12px}@media print{button{display:none}}</style><button onclick="print()">Imprimir / salvar PDF</button><p>${docStatus(d) === "Rascunho" ? "RASCUNHO — NÃO EMITIDO" : "Versão " + (d.version || 1)}</p><h1>${esc(d.type)}</h1><p>Destinatário: ${esc(d.recipient)}</p><pre>${esc(docContent(d))}</pre><p>${esc(pro.city)} · ${fmt((d.issuedAt || d.createdAt).slice(0, 10))}</p>${docExtraSignature(d)}<p>________________________________<br>${esc(pro.name)} · CRP ${esc(pro.crp)}</p><p>Assinatura do profissional</p></html>`,
+    `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>${esc(d.type)}</title><style>body{font:17px/1.8 Georgia;margin:40px}pre{white-space:pre-wrap;font:inherit}button{padding:12px}@media print{button{display:none}}</style><button onclick="print()">Imprimir / salvar PDF</button><p>${docStatus(d) === "Rascunho" ? "RASCUNHO — NÃO EMITIDO" : "Versão " + (d.version || 1)}</p><h1>${esc(d.type)}</h1><p>Destinatário: ${esc(d.recipient)}</p><pre>${esc(docContent(d))}</pre><p>${esc(pro.city)} · ${fmt((d.issuedAt || d.createdAt).slice(0, 10))}</p>${docExtraSignature(d)}<p>________________________________<br>${esc(pro.name)} · ${KI().council} ${esc(pro.crp)}</p><p>Assinatura do profissional</p></html>`,
   );
   w.document.close();
 }

@@ -19,7 +19,7 @@ async function exportBackup() {
   await commit((d) => {
     d.lastBackup = now();
   }, "Backup exportado");
-  download("Psicologia_backup_" + today() + ".psibak", JSON.stringify(envelope), "application/json");
+  download("Backup_" + (isPsiq() ? "Psiquiatria" : "Psicologia") + "_" + today() + ".psibak", JSON.stringify(envelope), "application/json");
   toast("Backup exportado. Guarde sua senha e a cópia em local seguro.");
 }
 function restoreForm(fromAuth = false) {
@@ -45,7 +45,7 @@ function testBackupForm() {
 function passwordForm() {
   modal(
     "Alterar senha",
-    `<div class="fields">${field("Senha atual", "current", "", "password", 'required autocomplete="current-password"')}${field("Nova senha", "password", "", "password", 'required minlength="10" autocomplete="new-password"')}${field("Confirme a nova senha", "confirm", "", "password", 'required minlength="10" autocomplete="new-password"')}</div><p class="small muted layout-end">Backups antigos continuam usando a senha antiga. Exporte uma nova cópia após alterar.</p>`,
+    `<div class="fields">${field("Senha atual", "current", "", "password", 'required autocomplete="current-password"')}${field("Nova senha", "password", "", "password", `required minlength="${PASS_MIN}" maxlength="${PASS_MAX}" autocomplete="new-password"`)}${field("Confirme a nova senha", "confirm", "", "password", `required minlength="${PASS_MIN}" maxlength="${PASS_MAX}" autocomplete="new-password"`)}</div><p class="password-tip">${PASS_TIP}</p><p class="small muted layout-end">Backups antigos continuam usando a senha antiga. Exporte uma nova cópia após alterar.</p>`,
     "password",
   );
 }
@@ -84,6 +84,11 @@ Object.assign(SUBMITS, {
     } catch {
       throw Error("Senha incorreta, backup inválido ou arquivo danificado. Nenhum dado foi alterado.");
     }
+    const fixedKind = deviceKind() || (state && !demo ? state.profile.kind : "");
+    if (fixedKind && d.profile.kind !== fixedKind)
+      throw Error("Este backup é de outra profissão e não pode ser aberto neste aparelho. Nada foi alterado.");
+    if (v.fromAuth === "1" && (await vaultKeys()).length && !ALLOW_MULTI_SPACE)
+      throw Error("Este aparelho já tem um espaço. Entre com a senha dele. Nada foi alterado.");
     if (
       !confirm(
         `Restaurar ${d.patients.length} paciente(s), ${d.notes.length} evolução(ões) e ${d.files.length} arquivo(s)?`,
@@ -106,6 +111,7 @@ Object.assign(SUBMITS, {
     state = d;
     key = k;
     demo = false;
+    setDeviceKind(d.profile.kind);
     closeModal();
     location.hash = "home";
     render();
@@ -113,8 +119,9 @@ Object.assign(SUBMITS, {
   },
 
   async password(v) {
-    if (v.password.length < 10 || v.password !== v.confirm)
-      throw Error("Confira a nova senha e sua confirmação.");
+    const prob = passwordProblem(v.password);
+    if (prob) throw Error(prob);
+    if (v.password !== v.confirm) throw Error("Confira a nova senha e sua confirmação.");
     if (await passwordOpensSpace(v.password, spaceKey))
       throw Error("Esta senha já abre outro espaço neste navegador. Escolha uma senha diferente.");
     const old = await derive(v.current, envelope.salt, envelope.iterations);

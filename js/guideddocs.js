@@ -11,7 +11,9 @@ const GUIDED = {
   "Termo de consentimento": { key: "tcle", purpose: "Consentimento para atendimento psicológico" },
   "Contrato terapêutico": { key: "contract", purpose: "Combinados do atendimento psicológico" },
   "Recibo para reembolso": { key: "receipt", purpose: "Comprovação de pagamento e reembolso" },
+  "Atestado ou declaração médica": { key: "atestado", purpose: "Atestado ou declaração médica" },
 };
+const ATESTADO_KINDS = ["Atestado de comparecimento", "Declaração de acompanhamento", "Atestado de afastamento"];
 
 // ---- CPF / CNPJ ------------------------------------------------------------
 const digits = (s) => String(s || "").replace(/\D/g, "");
@@ -93,13 +95,17 @@ const proLine = (pr) =>
   `${pr.name}, ${SPACE_KINDS[pr.kind || "psicologia"].council} ${pr.crp || "(não informado)"}`;
 
 function tcleText(f, { patient: p, profile: pr }) {
+  const psq = pr.kind === "psiquiatria",
+    atend = psq ? "psiquiátrico" : "psicológico";
   const list = [
-    ["Natureza do atendimento", `O atendimento psicológico (${f.modality.toLowerCase()}) é um processo de escuta e de intervenção fundamentado em conhecimento técnico-científico da Psicologia. Não há garantia de resultados específicos nem de prazo determinado; os objetivos e o andamento serão conversados ao longo do processo.`],
+    ["Natureza do atendimento", `O atendimento ${atend} (${f.modality.toLowerCase()}) ${psq ? "é um processo de avaliação e de acompanhamento médico fundamentado em conhecimento técnico-científico da Psiquiatria" : "é um processo de escuta e de intervenção fundamentado em conhecimento técnico-científico da Psicologia"}. Não há garantia de resultados específicos nem de prazo determinado; os objetivos e o andamento serão conversados ao longo do processo.`],
     ["Voluntariedade", "A participação é voluntária. O consentimento pode ser retirado a qualquer momento, sem prejuízo ao cuidado e ao encerramento adequado do processo."],
-    ["Sigilo", "As informações trazidas nos atendimentos são sigilosas, conforme o Código de Ética Profissional do Psicólogo. O sigilo só pode ser rompido nas situações previstas em lei e no Código de Ética, como risco grave à vida ou à integridade do paciente ou de terceiros, ou determinação legal, e apenas no limite do estritamente necessário."],
+    ["Sigilo", `As informações trazidas nos atendimentos são sigilosas, conforme o ${psq ? "Código de Ética Médica" : "Código de Ética Profissional do Psicólogo"}. O sigilo só pode ser rompido nas situações previstas em lei e no Código de Ética, como risco grave à vida ou à integridade do paciente ou de terceiros, ou determinação legal, e apenas no limite do estritamente necessário."`],
     ["Registro documental", "O profissional mantém registro documental do atendimento, com as informações necessárias ao acompanhamento, guardado em ambiente protegido pelo prazo previsto nas normas profissionais. O paciente pode solicitar acesso a esse registro, na forma das normas aplicáveis."],
     ["Dados pessoais", "Os dados pessoais e de saúde são tratados apenas para a prestação do serviço e para o cumprimento de obrigações profissionais e legais. Ficam armazenados no aparelho do profissional, com proteção por senha e criptografia. O paciente pode pedir informações sobre o tratamento de seus dados."],
   ];
+  if (psq)
+    list.push(["Medicações", "As medicações em uso são registradas no prontuário a partir do que o paciente informa e do que o médico observa. Qualquer prescrição é feita apenas pelo médico, em receituário próprio, e não por mensagem. O paciente deve informar alergias, outras medicações e qualquer efeito inesperado."]);
   if (f.modality !== "Presencial")
     list.push(["Atendimento online", "As sessões online ocorrem por plataforma de vídeo combinada entre as partes. O paciente se compromete a usar um local reservado, com privacidade e conexão adequada. Falhas técnicas podem ocorrer; nesse caso, será combinada a retomada ou a remarcação. Gravações não são feitas sem consentimento específico."]);
   if (f.audio)
@@ -111,7 +117,7 @@ function tcleText(f, { patient: p, profile: pr }) {
   list.push(["Urgências", `Em situação de urgência ou de risco, procure o serviço de emergência (SAMU, 192) ou uma unidade de pronto atendimento. O CVV (188) atende gratuitamente, 24 horas.${f.emergency ? " " + f.emergency : ""}`]);
   if (f.extra) list.push(["Disposição adicional", f.extra]);
   return nl(
-    "TERMO DE CONSENTIMENTO LIVRE E ESCLARECIDO PARA ATENDIMENTO PSICOLÓGICO",
+    `TERMO DE CONSENTIMENTO LIVRE E ESCLARECIDO PARA ATENDIMENTO ${atend.toUpperCase()}`,
     "",
     `Paciente: ${p.name}${p.cpf ? " · CPF " + fmtDoc(p.cpf) : ""}`,
     f.guardian ? `Responsável legal e vínculo: ${f.guardian}` : "",
@@ -169,14 +175,35 @@ function receiptText(f, { patient: p, profile: pr, charges }) {
   );
 }
 
+function atestadoText(f, { patient: p, profile: pr }) {
+  const when = f.start && f.end ? `, das ${f.start} às ${f.end}` : "";
+  let body;
+  if (f.kind === "Atestado de comparecimento")
+    body = `Atesto, para ${f.purpose}, que ${p.name}${p.cpf ? " (CPF " + fmtDoc(p.cpf) + ")" : ""} compareceu a atendimento médico em ${fmt(f.date)}${when}.`;
+  else if (f.kind === "Atestado de afastamento")
+    body = `Atesto que ${p.name}${p.cpf ? " (CPF " + fmtDoc(p.cpf) + ")" : ""} necessita de afastamento de suas atividades por ${f.days} dia(s), a partir de ${fmt(f.date)}, para ${f.purpose}.`;
+  else
+    body = `Declaro, para ${f.purpose}, que ${p.name}${p.cpf ? " (CPF " + fmtDoc(p.cpf) + ")" : ""} está em acompanhamento médico, com atendimento em ${fmt(f.date)}.`;
+  return nl(
+    f.kind.toUpperCase(),
+    "",
+    body,
+    f.diagnosis ? `Diagnóstico (CID): ${f.diagnosis}, informado por solicitação e com autorização do paciente.` : "",
+    "",
+    `${f.city ? f.city + ", " : ""}${fmt(f.date)}.`,
+    "",
+    `Médico(a): ${proLine(pr)}`,
+  );
+}
+
 /** Texto do documento guiado a partir dos campos e do contexto (cadastro, perfil, financeiro). */
 function buildGuidedText(d, ctx) {
   const k = GUIDED[d.type]?.key;
-  return k === "tcle" ? tcleText(d.fields, ctx) : k === "contract" ? contractText(d.fields, ctx) : receiptText(d.fields, ctx);
+  return k === "tcle" ? tcleText(d.fields, ctx) : k === "contract" ? contractText(d.fields, ctx) : k === "atestado" ? atestadoText(d.fields, ctx) : receiptText(d.fields, ctx);
 }
 
 // ---- Formulários -----------------------------------------------------------------
-const GUIDED_NOTE = `<p class="source-box">Modelo editável gerado a partir das suas respostas, do cadastro do paciente e do seu perfil. Não é parecer jurídico: revise o texto e confirme as exigências com o seu CRP. Ao emitir, o texto é gerado de novo com o cadastro e o perfil vigentes.</p>`;
+const guidedNote = () => `<p class="source-box">Modelo editável gerado a partir das suas respostas, do cadastro do paciente e do seu perfil. Não é parecer jurídico: revise o texto e confirme as exigências com o seu ${KI().council}. Ao emitir, o texto é gerado de novo com o cadastro e o perfil vigentes.</p>`;
 
 function guidedHidden(type, id) {
   return `<input type="hidden" name="id" value="${esc(id || "")}"><input type="hidden" name="type" value="${esc(type)}">`;
@@ -192,7 +219,7 @@ function tcleForm(patientId, id) {
     f = d?.fields || {};
   modal(
     "Termo de consentimento",
-    `${guidedHidden("Termo de consentimento", id)}<div class="fields">${patientSelect(d?.patientId || patientId)}${select("1. Modalidade do atendimento", "modality", ["Presencial", "Online", "Presencial e online"], f.modality || "Presencial")}${field("2. Responsável legal e vínculo (se aplicável)", "guardian", f.guardian || "", "text", 'maxlength="300"')}<div class="full"><b class="small">3. Cláusulas opcionais</b></div><label class="check full"><input type="checkbox" name="audio" ${f.audio ? "checked" : ""}><span>Gravação de áudio das sessões</span></label><label class="check full"><input type="checkbox" name="whats" ${f.whats ? "checked" : ""}><span>Contato por aplicativo de mensagens (só administrativo)</span></label><label class="check full"><input type="checkbox" name="ai" ${f.ai ? "checked" : ""}><span>Uso de inteligência artificial local para organizar textos</span></label>${area("4. Orientação de urgência (seu contato e combinados)", "emergency", f.emergency || "", 'maxlength="1000" placeholder="Ex.: Fora do horário, escreva para o e-mail do consultório; não uso mensagens para urgências."')}${area("5. Disposição adicional (opcional)", "extra", f.extra || "", 'maxlength="2000"')}</div>${GUIDED_NOTE}`,
+    `${guidedHidden("Termo de consentimento", id)}<div class="fields">${patientSelect(d?.patientId || patientId)}${select("1. Modalidade do atendimento", "modality", ["Presencial", "Online", "Presencial e online"], f.modality || "Presencial")}${field("2. Responsável legal e vínculo (se aplicável)", "guardian", f.guardian || "", "text", 'maxlength="300"')}<div class="full"><b class="small">3. Cláusulas opcionais</b></div><label class="check full"><input type="checkbox" name="audio" ${f.audio ? "checked" : ""}><span>Gravação de áudio das sessões</span></label><label class="check full"><input type="checkbox" name="whats" ${f.whats ? "checked" : ""}><span>Contato por aplicativo de mensagens (só administrativo)</span></label><label class="check full"><input type="checkbox" name="ai" ${f.ai ? "checked" : ""}><span>Uso de inteligência artificial local para organizar textos</span></label>${area("4. Orientação de urgência (seu contato e combinados)", "emergency", f.emergency || "", 'maxlength="1000" placeholder="Ex.: Fora do horário, escreva para o e-mail do consultório; não uso mensagens para urgências."')}${area("5. Disposição adicional (opcional)", "extra", f.extra || "", 'maxlength="2000"')}</div>${guidedNote()}`,
     "guided-doc",
     "Salvar rascunho",
   );
@@ -205,7 +232,7 @@ function contractForm(patientId, id) {
     pks = state.packages.filter((k) => k.patientId === pid && k.status === "Ativo").map((k) => [k.id, `${k.name} · ${k.sessions} sessões · ${money(k.amount)}`]);
   modal(
     "Contrato terapêutico",
-    `${guidedHidden("Contrato terapêutico", id)}<div class="fields">${patientSelect(d?.patientId || patientId)}${select("1. Modalidade", "modality", ["Presencial", "Online", "Presencial e online"], f.modality || "Presencial")}${select("2. Frequência", "frequency", ["Semanal", "Quinzenal", "Mensal", "Conforme combinado"], f.frequency || "Semanal")}${field("Dia e horário", "schedule", f.schedule || "", "text", 'maxlength="150" placeholder="Ex.: às terças, às 15h"')}${field("Duração da sessão (min)", "duration", f.duration || 50, "number", 'required min="10" max="240" step="5"')}${field("3. Valor por sessão (R$)", "value", f.value ? (f.value / 100).toFixed(2) : "", "number", 'min="0" step="0.01"')}${select("Forma de pagamento", "payMethod", ["Pix", "Dinheiro", "Cartão", "Transferência", "Outro"], f.payMethod || "Pix")}${select("Quando pagar", "payTerm", ["A cada sessão", "Mensalmente, até o dia combinado", "Antecipado, por pacote"], f.payTerm || "A cada sessão")}${select("Pacote de sessões (opcional)", "packageId", [["", "Sem pacote"], ...pks], f.packageId || "")}${select("4. Desmarcação com antecedência de", "cancelHours", [["24", "24 horas"], ["48", "48 horas"], ["72", "72 horas"]], String(f.cancelHours || "24"))}${select("Sessão não desmarcada no prazo", "cancelCharge", [["sim", "É cobrada"], ["nao", "Não é cobrada"]], f.cancelCharge || "sim")}${select("5. Reajuste do valor", "adjust", ["Uma vez por ano", "Por acordo entre as partes"], f.adjust || "Uma vez por ano")}${field("Canais de comunicação administrativa", "channels", f.channels || "", "text", 'maxlength="200" placeholder="Ex.: WhatsApp e e-mail"')}${field("Início da vigência", "start", f.start || today(), "date", "required")}${area("Recesso e ausências (opcional)", "recess", f.recess || "", 'maxlength="1000"')}</div><p class="form-note">Se o paciente tiver pacote ativo, ele aparece na lista. Os valores do contrato não alteram o financeiro; o recebível é criado ao registrar o pacote ou o recebível.</p>${GUIDED_NOTE}`,
+    `${guidedHidden("Contrato terapêutico", id)}<div class="fields">${patientSelect(d?.patientId || patientId)}${select("1. Modalidade", "modality", ["Presencial", "Online", "Presencial e online"], f.modality || "Presencial")}${select("2. Frequência", "frequency", ["Semanal", "Quinzenal", "Mensal", "Conforme combinado"], f.frequency || "Semanal")}${field("Dia e horário", "schedule", f.schedule || "", "text", 'maxlength="150" placeholder="Ex.: às terças, às 15h"')}${field("Duração da sessão (min)", "duration", f.duration || 50, "number", 'required min="10" max="240" step="5"')}${field("3. Valor por sessão (R$)", "value", f.value ? (f.value / 100).toFixed(2) : "", "number", 'min="0" step="0.01"')}${select("Forma de pagamento", "payMethod", ["Pix", "Dinheiro", "Cartão", "Transferência", "Outro"], f.payMethod || "Pix")}${select("Quando pagar", "payTerm", ["A cada sessão", "Mensalmente, até o dia combinado", "Antecipado, por pacote"], f.payTerm || "A cada sessão")}${select("Pacote de sessões (opcional)", "packageId", [["", "Sem pacote"], ...pks], f.packageId || "")}${select("4. Desmarcação com antecedência de", "cancelHours", [["24", "24 horas"], ["48", "48 horas"], ["72", "72 horas"]], String(f.cancelHours || "24"))}${select("Sessão não desmarcada no prazo", "cancelCharge", [["sim", "É cobrada"], ["nao", "Não é cobrada"]], f.cancelCharge || "sim")}${select("5. Reajuste do valor", "adjust", ["Uma vez por ano", "Por acordo entre as partes"], f.adjust || "Uma vez por ano")}${field("Canais de comunicação administrativa", "channels", f.channels || "", "text", 'maxlength="200" placeholder="Ex.: WhatsApp e e-mail"')}${field("Início da vigência", "start", f.start || today(), "date", "required")}${area("Recesso e ausências (opcional)", "recess", f.recess || "", 'maxlength="1000"')}</div><p class="form-note">Se o paciente tiver pacote ativo, ele aparece na lista. Os valores do contrato não alteram o financeiro; o recebível é criado ao registrar o pacote ou o recebível.</p>${guidedNote()}`,
     "guided-doc",
     "Salvar rascunho",
   );
@@ -243,7 +270,18 @@ function receiptForm(patientId, id) {
   const used = (pid) => receiptsOf(patientId).find((r) => r.id !== id && r.fields?.paymentIds?.includes(pid));
   modal(
     "Recibo para reembolso",
-    `${guidedHidden("Recibo para reembolso", id)}<input type="hidden" name="patientId" value="${esc(patientId)}"><p class="small muted">Paciente: <b>${esc(p.name)}</b></p><div class="fields"><div class="full"><b class="small">1. Pagamentos que entram no recibo</b>${pays.map((x, i) => `<label class="check"><input type="checkbox" name="pay_${esc(x.id)}" ${f.paymentIds ? (f.paymentIds.includes(x.id) ? "checked" : "") : i === 0 ? "checked" : ""}><span>${fmt(x.date)} · ${esc(x.method)} · ${money(x.amount)} · ${esc(x.description)}${used(x.id) ? ` · <i>já consta no recibo nº ${esc(used(x.id).fields.number)}</i>` : ""}</span></label>`).join("")}</div>${field("2. Nome de quem pagou", "payerName", f.payerName || p.name, "text", 'required maxlength="140"')}${field("CPF de quem pagou", "payerCpf", f.payerCpf || p.cpf || "", "text", 'required inputmode="numeric" maxlength="18"')}${field("3. Serviço prestado", "service", f.service || "atendimento psicológico individual", "text", 'required maxlength="200"')}${area("4. Datas das sessões", "sessions", f.sessions || suggest, 'required rows="2" maxlength="1000" placeholder="Ex.: 03/11, 10/11, 17/11 e 24/11/2026"')}</div><p class="form-note">Sugestão das datas: sessões concluídas nos últimos 60 dias. Confira antes de salvar. O recibo não inclui diagnóstico nem CID.</p>${GUIDED_NOTE}`,
+    `${guidedHidden("Recibo para reembolso", id)}<input type="hidden" name="patientId" value="${esc(patientId)}"><p class="small muted">Paciente: <b>${esc(p.name)}</b></p><div class="fields"><div class="full"><b class="small">1. Pagamentos que entram no recibo</b>${pays.map((x, i) => `<label class="check"><input type="checkbox" name="pay_${esc(x.id)}" ${f.paymentIds ? (f.paymentIds.includes(x.id) ? "checked" : "") : i === 0 ? "checked" : ""}><span>${fmt(x.date)} · ${esc(x.method)} · ${money(x.amount)} · ${esc(x.description)}${used(x.id) ? ` · <i>já consta no recibo nº ${esc(used(x.id).fields.number)}</i>` : ""}</span></label>`).join("")}</div>${field("2. Nome de quem pagou", "payerName", f.payerName || p.name, "text", 'required maxlength="140"')}${field("CPF de quem pagou", "payerCpf", f.payerCpf || p.cpf || "", "text", 'required inputmode="numeric" maxlength="18"')}${field("3. Serviço prestado", "service", f.service || "atendimento psicológico individual", "text", 'required maxlength="200"')}${area("4. Datas das sessões", "sessions", f.sessions || suggest, 'required rows="2" maxlength="1000" placeholder="Ex.: 03/11, 10/11, 17/11 e 24/11/2026"')}</div><p class="form-note">Sugestão das datas: sessões concluídas nos últimos 60 dias. Confira antes de salvar. O recibo não inclui diagnóstico nem CID.</p>${guidedNote()}`,
+    "guided-doc",
+    "Salvar rascunho",
+  );
+}
+
+function atestadoForm(patientId, id) {
+  const d = getDraft(id),
+    f = d?.fields || {};
+  modal(
+    "Atestado ou declaração médica",
+    `${guidedHidden("Atestado ou declaração médica", id)}<div class="fields">${patientSelect(d?.patientId || patientId)}${select("1. Qual documento?", "kind", ATESTADO_KINDS, f.kind || ATESTADO_KINDS[0])}${field("2. Para quê (finalidade)", "purpose", f.purpose || "fins de comprovação", "text", 'required maxlength="200"')}${field("3. Data", "date", f.date || today(), "date", "required")}${field("Início (comparecimento)", "start", f.start || "", "time")}${field("Fim (comparecimento)", "end", f.end || "", "time")}${field("Dias de afastamento", "days", f.days || "", "number", 'min="1" max="365"')}${field("Cidade", "city", f.city || state.profile.city || "", "text", 'maxlength="100"')}<label class="check full"><input type="checkbox" name="authDx" ${f.diagnosis ? "checked" : ""}><span>O paciente autorizou, por escrito, informar o diagnóstico (CID) neste documento</span></label>${field("Diagnóstico / CID (só se autorizado)", "diagnosis", f.diagnosis || "", "text", 'maxlength="200"')}</div><p class="source-box">Sem a autorização do paciente, o diagnóstico não entra no documento, mesmo que o campo esteja preenchido. Modelo editável: confirme as exigências com o CRM.</p>`,
     "guided-doc",
     "Salvar rascunho",
   );
@@ -253,6 +291,7 @@ function guidedForm(type, patientId, id) {
   const k = GUIDED[type]?.key;
   if (k === "tcle") tcleForm(patientId, id);
   else if (k === "contract") contractForm(patientId, id);
+  else if (k === "atestado") atestadoForm(patientId, id);
   else if (id) receiptForm(state.documents.find((x) => x.id === id).patientId, id);
   else receiptPicker();
 }
@@ -268,6 +307,10 @@ function documentChooser(patientId = "") {
     ["heart", "Contrato terapêutico", "Guiado: frequência, valor, faltas, reajuste e encerramento.", "contract"],
     ["receipt", "Recibo para reembolso", "A partir dos pagamentos recebidos, com valor por extenso.", "receipt"],
   ];
+  if (isPsiq()) {
+    items.splice(2, 1);
+    items.push(["doc", "Atestado ou declaração médica", "Comparecimento, acompanhamento ou afastamento; diagnóstico só com autorização do paciente.", "atestado"]);
+  }
   modal(
     "Novo documento",
     `<div class="chooser">${items.map(([i, t, d, k]) => `<button type="button" class="chooser-item" data-action="doc-new" data-kind="${k}" data-patient="${esc(patientId)}">${icon(i)}<span><b>${t}</b><small>${d}</small></span></button>`).join("")}</div>`,
@@ -288,6 +331,7 @@ Object.assign(ACTIONS, {
     if (k === "generic") documentForm(pid);
     else if (k === "tcle") tcleForm(pid);
     else if (k === "contract") contractForm(pid);
+    else if (k === "atestado") atestadoForm(pid);
     else if (pid) receiptForm(pid);
     else receiptPicker();
   },
@@ -317,6 +361,18 @@ Object.assign(SUBMITS, {
       if (!v.packageId && !(Number(v.value) > 0)) throw Error("Informe o valor por sessão ou escolha um pacote.");
       if (v.packageId && !state.packages.some((k) => k.id === v.packageId && k.patientId === v.patientId)) throw Error("Pacote inválido para este paciente.");
       fields = { modality: v.modality, frequency: v.frequency, schedule: v.schedule.trim(), duration, value: v.value ? Math.round(Number(v.value) * 100) : 0, payMethod: v.payMethod, payTerm: v.payTerm, packageId: v.packageId, cancelHours: Number(v.cancelHours), cancelCharge: v.cancelCharge, adjust: v.adjust, channels: v.channels.trim(), start: v.start, recess: v.recess.trim() };
+      recipient = p.name;
+    } else if (meta.key === "atestado") {
+      if (!ATESTADO_KINDS.includes(v.kind)) throw Error("Escolha o tipo de documento.");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(v.date || "")) throw Error("Data inválida.");
+      if (!v.purpose.trim()) throw Error("Informe a finalidade.");
+      let days = "";
+      if (v.kind === "Atestado de afastamento") {
+        days = Number(v.days);
+        if (!Number.isInteger(days) || days < 1 || days > 365) throw Error("Informe de 1 a 365 dias de afastamento.");
+      }
+      if (v.kind === "Atestado de comparecimento" && v.start && v.end && v.end < v.start) throw Error("O fim não pode ser antes do início.");
+      fields = { kind: v.kind, purpose: v.purpose.trim(), date: v.date, start: v.kind === "Atestado de comparecimento" ? v.start : "", end: v.kind === "Atestado de comparecimento" ? v.end : "", days, city: v.city.trim(), diagnosis: v.authDx === "on" ? v.diagnosis.trim() : "" };
       recipient = p.name;
     } else {
       const ids = Object.keys(v).filter((k) => k.startsWith("pay_")).map((k) => k.slice(4)),

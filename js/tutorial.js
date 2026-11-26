@@ -17,19 +17,20 @@ const TOURS = {
     time: "cerca de 3 min",
     about: "As telas principais e como se movimentar.",
     steps: () => [
-      { route: "home", sel: ".priority-panel", title: "Sua atenção do dia", text: "Este painel junta o que pede atenção: sessões sem evolução, rascunhos, documentos aguardando entrega, pacotes perto do fim e o lembrete de backup." },
+      { route: "home", sel: ".priority-panel", title: "Sua atenção do dia", text: `Este painel junta o que pede atenção: sessões sem evolução, rascunhos, documentos aguardando entrega, ${isPsiq() ? "retornos a vencer" : "pacotes perto do fim"} e o lembrete de backup.` },
       { route: "home", sel: ".home-shortcuts", title: "Atalhos", text: "Agende, cadastre um paciente ou registre uma evolução em um toque. O botão Criar, no canto da tela, faz o mesmo em qualquer lugar." },
-      { route: "patients", sel: '[data-nav="patients"]', title: "Pacientes", text: "Cada pessoa tem uma ficha: cadastro, registro documental, anotações pessoais, sessões, pacotes, consentimentos, documentos, arquivos e financeiro." },
+      { route: "patients", sel: '[data-nav="patients"]', title: "Pacientes", text: isPsiq() ? "Cada pessoa tem uma ficha: cadastro, evolução, medicações, alergias, exames, escalas, sessões, consentimentos, documentos, arquivos e financeiro." : "Cada pessoa tem uma ficha: cadastro, registro documental, anotações pessoais, sessões, pacotes, consentimentos, documentos, arquivos e financeiro." },
       { route: "patients", sel: '[data-action="patient"]', title: "Novo paciente", text: "Cadastre só o que é necessário ao atendimento.", tip: "O CPF é opcional e serve apenas para recibos de reembolso." },
       { route: "agenda", sel: ".calendar", title: "Agenda deste espaço", text: "Esta agenda é só sua: cada profissional tem o seu espaço, com agenda e financeiro próprios. Conflitos de horário são avisados ao agendar." },
       { route: "finance", sel: ".finance-period", title: "Financeiro", text: "Recebíveis, pagamentos e despesas deste espaço. Pacotes de sessões e recibos para reembolso partem daqui." },
-      { route: "documents", sel: '[data-action="document"]', title: "Documentos", text: "Declarações, termo de consentimento, contrato terapêutico e recibos, no fluxo rascunho, emitir e entregar." },
+      { route: "documents", sel: '[data-action="document"]', title: "Documentos", text: isPsiq() ? "Declarações, termo de consentimento, recibos e atestados, no fluxo rascunho, emitir e entregar." : "Declarações, termo de consentimento, contrato terapêutico e recibos, no fluxo rascunho, emitir e entregar." },
       { route: "settings", sel: ".backup-card", title: "Backup", text: "Os dados ficam só neste aparelho. Exporte uma cópia criptografada com frequência e guarde-a fora dele.", tip: "Limpar os dados do navegador pode apagar seus registros." },
       { route: "settings", sel: '[data-action="lock"]', title: "Bloquear o espaço", text: "Ao terminar, bloqueie. O espaço também bloqueia sozinho depois de 15 minutos sem uso." },
-      { title: "Pronto", text: "Abra o tutorial de novo quando quiser. Há roteiros curtos para o registro documental, pacotes e recibos, documentos e segurança." },
+      { title: "Pronto", text: isPsiq() ? "Abra o tutorial de novo quando quiser. Há roteiros curtos para medicações e escalas, documentos e segurança." : "Abra o tutorial de novo quando quiser. Há roteiros curtos para o registro documental, pacotes e recibos, documentos e segurança." },
     ],
   },
   registro: {
+    only: "psicologia",
     title: "Registro documental e anotação pessoal",
     time: "cerca de 2 min",
     about: "O que vai ao prontuário e o que fica só com você.",
@@ -44,6 +45,7 @@ const TOURS = {
     ],
   },
   pacotes: {
+    only: "psicologia",
     title: "Pacotes de sessões e recibo",
     time: "cerca de 2 min",
     about: "“Sessão 3 de 4”, pagamento do pacote e recibo para reembolso.",
@@ -57,15 +59,30 @@ const TOURS = {
       { route: `patients/${pid}/finance`, sel: '[data-action="receipt"]', title: "Recibo para reembolso", text: "Escolha os pagamentos recebidos e o recibo sai com valor por extenso e datas das sessões, sem diagnóstico.", tip: "Informe seu CPF ou CNPJ em Meu espaço, Editar perfil, e o CPF do paciente na ficha." },
     ],
   },
+  psiquiatria: {
+    only: "psiquiatria",
+    title: "Medicações, escalas e retorno",
+    time: "cerca de 2 min",
+    about: "Registro de medicações, alergias, exames, PHQ-9 e GAD-7 e retorno em dias.",
+    needsPatient: true,
+    steps: (pid) => [
+      { route: `patients/${pid}/meds`, sel: '[data-action="psiq-med"]', title: "Medicações", text: "Registre o que o paciente usa ou usou, com dose, início e motivo. É um registro do uso, não uma receita." },
+      { route: `patients/${pid}/meds`, open: "psiq-med", data: { patient: pid }, sel: 'input[name="dose"]', title: "Dose e situação", text: "Informe dose e posologia e marque se está em uso, suspenso ou encerrado. O histórico fica na ficha." },
+      { route: `patients/${pid}/allergies`, sel: '[data-action="psiq-allergy"]', title: "Alergias", text: "Anote a substância e a reação informadas. Elas aparecem no resumo da visão geral." },
+      { route: `patients/${pid}/scales`, sel: '[data-action="psiq-scale"]', title: "Escalas PHQ-9 e GAD-7", text: "Responda os itens na consulta e o app calcula a pontuação e a faixa.", tip: "A escala organiza o acompanhamento; não é diagnóstico." },
+      { route: `patients/${pid}/overview`, sel: '[data-action="psiq-return"]', title: "Retorno em dias", text: "Defina a cada quantos dias o paciente volta. A tela inicial avisa quem está perto de retornar sem consulta marcada." },
+      { route: "settings", sel: '[data-action="psiq-params"]', title: "Parâmetros do espaço", text: "Ligue ou desligue módulos, ajuste o retorno padrão e o prazo de guarda. Desligar só esconde; nada é apagado." },
+    ],
+  },
   documentos: {
     title: "Documentos guiados",
     time: "cerca de 2 min",
-    about: "Termo, contrato e o fluxo rascunho, emitir e entregar.",
+    about: "Termo, documentos guiados e o fluxo rascunho, emitir e entregar.",
     steps: () => [
       { route: "documents", sel: '[data-action="document"]', title: "Novo documento", text: "Todo documento começa como rascunho. Ao emitir, a versão fica preservada; para mudar depois, crie uma nova versão." },
-      { route: "documents", open: "document", data: { patient: "" }, sel: ".chooser", title: "Escolha o tipo", text: "Há o documento livre e três guiados: termo de consentimento, contrato terapêutico e recibo para reembolso." },
+      { route: "documents", open: "document", data: { patient: "" }, sel: ".chooser", title: "Escolha o tipo", text: isPsiq() ? "Há o documento livre e três guiados: termo de consentimento, recibo para reembolso e atestado ou declaração médica." : "Há o documento livre e três guiados: termo de consentimento, contrato terapêutico e recibo para reembolso." },
       { route: "documents", open: "document", data: { patient: "" }, sel: '.chooser-item[data-kind="tcle"]', title: "Termo de consentimento", text: "Você responde a poucas perguntas (modalidade, gravação, mensagens, urgências) e o texto é montado para revisão.", tip: "Ao registrar a entrega do termo assinado, o app pode lançar o consentimento na ficha do paciente." },
-      { route: "documents", open: "document", data: { patient: "" }, sel: '.chooser-item[data-kind="contract"]', title: "Contrato terapêutico", text: "Frequência, valor, faltas, reajuste e encerramento. Pode usar um pacote ativo do paciente." },
+      ...(isPsiq() ? [{ route: "documents", open: "document", data: { patient: "" }, sel: '.chooser-item[data-kind="atestado"]', title: "Atestado ou declaração médica", text: "Comparecimento, acompanhamento ou afastamento. O diagnóstico só entra se o paciente autorizar." }] : [{ route: "documents", open: "document", data: { patient: "" }, sel: '.chooser-item[data-kind="contract"]', title: "Contrato terapêutico", text: "Frequência, valor, faltas, reajuste e encerramento. Pode usar um pacote ativo do paciente." }]),
       { route: "documents", sel: '[data-action="document"]', title: "Revisar, emitir, entregar", text: "Em cada documento, revise e imprima, emita a versão e registre a entrega com a referência do comprovante.", tip: "Os modelos são um apoio editável. Confirme as exigências com o seu CRP." },
     ],
   },
@@ -74,10 +91,10 @@ const TOURS = {
     time: "cerca de 1 min",
     about: "Como o app protege os dados e como não perdê-los.",
     steps: () => [
-      { route: "settings", sel: ".space-badge", title: "Um espaço por profissional", text: "Cada espaço tem senha própria e não compartilha nada com os outros: nem cadastro, nem agenda, nem financeiro. A senha abre o espaço dela; não há como ver os demais." },
+      { route: "settings", sel: ".space-badge", title: "Seu espaço neste aparelho", text: "O espaço tem senha própria e guarda cadastro, agenda e financeiro só neste aparelho. A profissão escolhida no primeiro acesso vale para este aparelho." },
       { route: "settings", sel: ".backup-card", title: "Backup criptografado", text: "O backup é do espaço aberto e só abre com a senha dele. Teste a cópia de tempos em tempos." },
-      { route: "settings", sel: '[data-action="password"]', title: "Senha", text: "Troque a senha por aqui. Ela precisa ser diferente da senha de qualquer outro espaço neste aparelho.", tip: "Não há recuperação de senha: sem ela, os dados não abrem." },
-      { route: "settings", sel: '[data-action="lock"]', title: "Para criar outro espaço", text: "Bloqueie este espaço e, na tela de senha, use “Criar outro espaço (outro profissional)”." },
+      { route: "settings", sel: '[data-action="password"]', title: "Senha", text: "Troque a senha por aqui. Use de 5 a 50 caracteres; para mais segurança, recomendamos incluir 1 maiúscula, 1 minúscula, 1 número e 1 símbolo (não é obrigatório). Ela precisa ser diferente da senha de qualquer outro espaço neste aparelho.", tip: "Não há recuperação de senha: sem ela, os dados não abrem." },
+      { route: "settings", sel: '[data-action="lock"]', title: "Bloquear", text: "Ao terminar, bloqueie o espaço. Para abrir de novo, digite a sua senha na tela de entrada." },
     ],
   },
 };
@@ -105,6 +122,7 @@ function tourMenu() {
   modal(
     "Tutorial guiado",
     `<p class="small muted">Escolha um roteiro. O tutorial só mostra e explica: não cria nem altera registros.</p><div class="chooser">${Object.entries(TOURS)
+      .filter(([, t]) => !t.only || t.only === kindOf())
       .map(([id, t]) => `<button type="button" class="chooser-item" data-action="tour-start" data-tour="${id}">${icon("help")}<span><b>${esc(t.title)}</b><small>${esc(t.about)} · ${esc(t.time)}</small></span></button>`)
       .join("")}</div>`,
   );

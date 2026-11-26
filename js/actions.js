@@ -63,17 +63,45 @@ Object.assign(ACTIONS, {
     i.type = i.type === "password" ? "text" : "password";
   },
   close: () => closeModal(),
+  "pick-kind"(b) {
+    const k = b.dataset.kind;
+    if (!SPACE_KINDS[k]?.enabled) return;
+    modal(
+      "Confirmar profissão",
+      `<p>Você escolheu <b>${esc(SPACE_KINDS[k].label)}</b>.</p><p class="muted">Não poderá mudar neste aparelho depois de criar o espaço.</p><div class="actions layout-end"><button class="btn secondary" data-action="close">Voltar</button><button class="btn" data-action="kind-confirm" data-kind="${k}">Confirmar</button></div>`,
+    );
+  },
+  "kind-confirm"(b) {
+    const k = b.dataset.kind;
+    if (!SPACE_KINDS[k]?.enabled) return;
+    setDeviceKind(k);
+    closeModal();
+    authScreen();
+  },
   demo() {
     demo = true;
-    state = makeDemo();
+    state = makeDemo(deviceKind() || "psicologia");
     key = null;
     location.hash = "home";
     render();
   },
   lock: () => lockSpace(),
   "auth-new"() {
+    if (!ALLOW_MULTI_SPACE) return;
     authMode = "new";
     authScreen();
+  },
+  "wipe-device"() {
+    if (demo) {
+      toast("Na demonstração não há dados reais para apagar.");
+      return;
+    }
+    modal(
+      "Apagar todos os dados deste aparelho",
+      `<p><b>Isto apaga o espaço, todos os registros e a profissão escolhida.</b> Não há como desfazer. Exporte um backup antes e guarde-o fora do aparelho.</p><div class="fields">${field("Digite APAGAR para confirmar", "word", "", "text", 'required autocomplete="off"')}<label>Sua senha<div class="password"><input name="password" type="password" required autocomplete="current-password"></div></label></div>`,
+      "wipe-device",
+      "Apagar tudo",
+    );
   },
   "auth-back"() {
     authMode = "auto";

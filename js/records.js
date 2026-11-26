@@ -11,6 +11,9 @@ const privateOf = (noteId) => state.privateNotes.find((x) => x.noteId === noteId
 
 const RECORD_GUIDE = `<div class="banner"><b>Registro documental (prontuário).</b> Registre o que o acompanhamento precisa documentar: demanda, procedimentos adotados, evolução e encaminhamentos. Este conteúdo pode ser solicitado pelo paciente e por órgãos competentes, então escreva com isso em mente.<br><b>Anotação pessoal.</b> Impressões, hipóteses em construção e material de supervisão ficam à parte, na aba <b>Anotações pessoais</b>: só você vê, e elas não entram nas exportações.<br><span class="small">Este é um apoio de organização, não um parecer. Confirme o enquadramento com a Resolução CFP 001/2009 e com o seu CRP. Prazo mínimo de guarda usualmente citado: 5 anos (confirme).</span></div>`;
 
+const PSIQ_GUIDE = `<div class="banner"><b>Evolução (prontuário).</b> Registre o que o acompanhamento precisa documentar: queixa, avaliação, conduta e retorno. O paciente pode solicitar este conteúdo, então escreva com isso em mente. A receita e o receituário ficam fora do app: aqui você registra só o que foi informado ou observado. Confirme os requisitos de prontuário com o CRM.</div>`;
+const recordGuide = () => (isPsiq() ? PSIQ_GUIDE : RECORD_GUIDE);
+
 function privateNoteForm(patientId, noteId, id) {
   const pn = id ? state.privateNotes.find((x) => x.id === id) : null,
     note = noteId ? state.notes.find((n) => n.id === noteId) : null,

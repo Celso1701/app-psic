@@ -3,9 +3,9 @@
 // demo.js — dados fictícios da demonstração
 // Nada disso é gravado: a demonstração vive só em memória.
 // ===========================================================================
-function makeDemo() {
-  const d = blank();
-  d.profile = { name: "Marina Oliveira", crp: "Demonstração", city: "São Paulo", email: "", kind: "psicologia", document: "52998224725", address: "Rua Exemplo, 100 — demonstração" };
+function makeDemo(kind = "psicologia") {
+  const d = blank(kind);
+  d.profile = { name: "Marina Oliveira", crp: "Demonstração", city: "São Paulo", email: "", kind, modules: {}, returnDays: 30, retentionYears: SPACE_KINDS[kind].retentionYears, document: "52998224725", address: "Rua Exemplo, 100 — demonstração" };
   const people = [
     ["Ana Luiza Martins", "AL", "Em acompanhamento", "1994-04-17"],
     ["Rafael Mendes", "RM", "Em acompanhamento", "1988-09-02"],
@@ -95,5 +95,24 @@ function makeDemo() {
       amount: 12000,
     },
   ];
+  if (kind === "psiquiatria") {
+    d.profile.name = "Rafael Souza";
+    d.profile.crp = "CRM Demonstração";
+    d.profile.title = "Médico(a) psiquiatra";
+    const at = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+    d.medications = [
+      { id: "med1", patientId: "AL", name: "Sertralina", dose: "50 mg", schedule: "1 comprimido pela manhã", startDate: at(120), endDate: "", reason: "Ansiedade", status: "Em uso", note: "Demonstração fictícia", createdAt: now() },
+      { id: "med2", patientId: "AL", name: "Clonazepam", dose: "0,5 mg", schedule: "À noite, se necessário", startDate: at(200), endDate: at(90), reason: "Sono", status: "Suspenso", note: "", createdAt: now() },
+      { id: "med3", patientId: "RM", name: "Escitalopram", dose: "10 mg", schedule: "1 comprimido ao dia", startDate: at(60), endDate: "", reason: "Humor", status: "Em uso", note: "", createdAt: now() },
+    ];
+    d.allergies = [{ id: "alg1", patientId: "AL", substance: "Dipirona", reaction: "Urticária", date: at(900), note: "Informado pelo paciente", createdAt: now() }];
+    d.exams = [{ id: "ex1", patientId: "RM", name: "Hemograma", date: at(30), result: "Dentro do esperado (fictício)", note: "", createdAt: now() }];
+    d.scales = [
+      { id: "sc1", patientId: "AL", scale: "PHQ-9", date: at(60), answers: [1, 1, 2, 1, 1, 0, 1, 1, 0], total: 8, band: "Leve", note: "", createdAt: now() },
+      { id: "sc2", patientId: "AL", scale: "PHQ-9", date: at(5), answers: [1, 0, 1, 1, 0, 0, 1, 0, 0], total: 4, band: "Mínima", note: "", createdAt: now() },
+      { id: "sc3", patientId: "AL", scale: "GAD-7", date: at(5), answers: [2, 1, 1, 2, 1, 1, 0], total: 8, band: "Leve", note: "", createdAt: now() },
+    ];
+    d.patients.forEach((p) => { if (p.id === "RM") p.returnDays = 14; });
+  }
   return d;
 }
