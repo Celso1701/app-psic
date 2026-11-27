@@ -144,6 +144,8 @@ function validateData(d) {
       !["Em acompanhamento", "Em avaliação", "Pausa", "Alta", "Arquivado"].includes(p.status)
     )
       throw Error("Cadastro inválido no backup.");
+  for (const p of d.patients)
+    if (p.risk !== undefined && !["Não avaliado", "Baixo", "Moderado", "Alto"].includes(p.risk)) throw Error("Grau de risco inválido no backup.");
   for (const a of d.appointments)
     if (
       !isDate(a.date) ||

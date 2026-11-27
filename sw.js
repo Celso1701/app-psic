@@ -1,7 +1,7 @@
 'use strict';
 // Cache do "casco" do app (arquivos públicos). Não guarda dados de pacientes.
 // Ao publicar uma nova versão: troque o número em CACHE e confira a lista FILES.
-const CACHE = 'psicologia-shell-1.06.3';
+const CACHE = 'psicologia-shell-1.06.7';
 const FILES = [
   './', './index.html', './styles.css', './manifest.webmanifest',
   './js/core.js', './js/vault.js', './js/demo.js', './js/shell.js', './js/pages.js', './js/forms.js',

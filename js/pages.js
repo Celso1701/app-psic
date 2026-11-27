@@ -26,7 +26,6 @@ function homePage() {
     ["calendar", "Agendar", "appointment"],
     ["patients", "Paciente", "patient"],
     ["doc", "Evolução", "note"],
-    ["ai", "Minha IA", "ai-nav"],
   ]
     .map(([i, t, a]) => `<button data-action="${a}">${icon(i)}<span>${t}</span></button>`)
     .join(
@@ -52,7 +51,7 @@ function patientsPage() {
             !["Cancelado", "Concluído", "Faltou"].includes(a.status),
         )
         .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0];
-      return `<button class="patient-card" data-nav="patients/${p.id}/overview"><div class="patient-top"><span class="avatar">${initials(p.name)}</span><span class="chip ${["Pausa", "Arquivado", "Alta"].includes(p.status) ? "gray" : ""}">${esc(p.status)}</span></div><h3>${esc(p.name)}</h3><p>${p.birth ? "Nascimento: " + fmt(p.birth) : "Nascimento não informado"}</p><div class="patient-bottom"><span>${next ? fmt(next.date) + " · " + next.time : "Sem próximo agendamento"}</span>${icon("arrow")}</div></button>`;
+      return `<button class="patient-card" data-nav="patients/${p.id}/overview"><div class="patient-top"><span class="avatar">${initials(p.name)}</span><span class="chip ${["Pausa", "Arquivado", "Alta"].includes(p.status) ? "gray" : ""}">${esc(p.status)}</span></div><h3>${esc(dName(p))}</h3><p>${p.birth ? "Nascimento: " + fmt(p.birth) : "Nascimento não informado"}</p><div class="patient-bottom"><span>${next ? fmt(next.date) + " · " + next.time : "Sem próximo agendamento"}</span>${icon("arrow")}</div></button>`;
     })
     .join(
       "",
@@ -102,6 +101,7 @@ function patientPage(id, tab) {
       ["Telefone", p.phone],
       ["E-mail", p.email],
       ["Ocupação", p.occupation],
+      ["Grau de risco", p.risk || "Não avaliado"],
       ["Endereço", p.address],
       ["Responsável legal / vínculo", p.guardian],
       ["Contato de emergência", p.emergency],
@@ -135,7 +135,7 @@ function patientPage(id, tab) {
   if (tab === "documents") body = documentsPage(id);
   if (tab === "files") body = filesPage(id);
   if (tab === "finance") body = financePage(id);
-  return `<button class="back" data-nav="patients">${icon("back")} Todos os pacientes</button><div class="patient-hero"><span class="avatar">${initials(p.name)}</span><div><h1>${esc(p.social || p.name)}</h1><p>${esc(p.status)} · Ficha individual</p></div><div class="spacer"></div><div class="actions">${btn(icon("plus") + "Nova evolução", "note", `data-patient="${id}"`)}${p.phone ? btn("WhatsApp", "whatsapp", `data-patient="${id}"`, "secondary") : ""}</div></div><nav class="tabs" aria-label="Abas da ficha">${tabs.map(([r, t]) => `<button data-nav="patients/${id}/${r}" class="${tab === r ? "active" : ""}">${t}</button>`).join("")}</nav>${body}<section class="card layout-end"><h3>Portabilidade deste paciente</h3><p class="small">Exporte um arquivo legível ou dados estruturados. Escolha os conteúdos antes de baixar.</p>${btn("Exportar registros", "portable", `data-patient="${esc(id)}"`, "secondary")}</section>`;
+  return `<div class="patient-hero"><span class="avatar">${initials(p.name)}</span><div><h1>${esc(dName(p))}</h1><p>${esc(p.status)} · Ficha individual</p></div><div class="spacer"></div><div class="actions">${btn(icon("plus") + "Nova evolução", "note", `data-patient="${id}"`)}${p.phone ? btn("WhatsApp", "whatsapp", `data-patient="${id}"`, "secondary") : ""}</div></div><nav class="tabs" aria-label="Abas da ficha">${tabs.map(([r, t]) => `<button data-nav="patients/${id}/${r}" class="${tab === r ? "active" : ""}">${t}</button>`).join("")}</nav>${body}<section class="card layout-end"><h3>Portabilidade deste paciente</h3><p class="small">Exporte um arquivo legível ou dados estruturados. Escolha os conteúdos antes de baixar.</p>${btn("Exportar registros", "portable", `data-patient="${esc(id)}"`, "secondary")}</section>`;
 }
 function detail(k, v) {
   return `<div><span>${k}</span><b>${esc(v)}</b></div>`;

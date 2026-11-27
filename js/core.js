@@ -5,7 +5,7 @@
 // (btn, field, select…), consultas ao estado e os registros ACTIONS/SUBMITS.
 // Não acessa o banco nem a rede.
 // ===========================================================================
-const VERSION = "1.06.3",
+const VERSION = "1.06.7",
   DB_NAME = "psicologia-local-v1",
   STORE = "vault",
   ITER = 310000;
@@ -50,6 +50,8 @@ let state = null,
   lastActivity = Date.now(),
   installPrompt = null,
   pageDirty = false,
+  routeTrail = [], // telas visitadas (para o botão Voltar)
+  modalStack = [], // janelas abertas por baixo da atual
   spaceKey = "main", // chave do espaço aberto no IndexedDB ("main" ou "space:<id>")
   hasSpaces = false, // existe ao menos um espaço neste navegador (tela de senha)
   authMode = "auto"; // "auto" | "new" (criar outro espaço)
@@ -148,11 +150,11 @@ const routes = [
   ["agenda", "calendar", "Agenda"],
   ["finance", "wallet", "Financeiro"],
   ["documents", "doc", "Documentos"],
-  ["assistant", "ai", "Minha IA"],
   ["settings", "settings", "Configurações"],
 ];
 const pBy = (id) => state.patients.find((p) => p.id === id),
-  pName = (id) => pBy(id)?.name || "Paciente não encontrado",
+  dName = (p) => { const n = (p?.name || "").trim(), s = (p?.social || "").trim(); return s && s.toLowerCase() !== n.toLowerCase() ? n + " (" + s + ")" : n; },
+  pName = (id) => (pBy(id) ? dName(pBy(id)) : "Paciente não encontrado"),
   appointmentsFor = (d) =>
     state.appointments.filter((a) => a.date === d).sort((a, b) => a.time.localeCompare(b.time)),
   balance = (c) => c.amount - c.payments.reduce((a, p) => a + p.amount, 0);
@@ -250,6 +252,9 @@ function migrate(d) {
 function audit(d, action, entity) {
   d.audit.push({ id: uid(), at: now(), action, entity });
   if (d.audit.length > 1000) d.audit = d.audit.slice(-1000);
+}
+function backBtn(cls = "") {
+  return `<button type="button" class="btn-voltar ${cls}" ${cls.includes("off") ? "disabled" : ""} data-action="go-back" aria-label="Voltar para a tela anterior">${icon("back")}<span>Voltar</span></button>`;
 }
 function field(label, name, value = "", type = "text", extra = "") {
   return `<label>${label}<input name="${name}" type="${type}" value="${esc(value)}" ${extra}></label>`;

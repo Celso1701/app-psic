@@ -128,7 +128,7 @@ function psiqHomePanel() {
   if (!isPsiq() || !modOn("returns")) return "";
   const list = returnsDue();
   return `<section class="priority-panel" aria-label="Retornos"><div class="eyebrow">Retorno em dias</div>${
-    list.length ? list.slice(0, 6).map(({ p, due }) => `<button data-nav="patients/${p.id}/overview">${icon("calendar")}<span><b>${esc(p.social || p.name)}</b><small>${due < today() ? "Retorno atrasado desde " : "Retorno previsto para "}${fmt(due)}</small></span>${icon("arrow")}</button>`).join("") : "<p>Nenhum retorno vencendo nos próximos 7 dias.</p>"
+    list.length ? list.slice(0, 6).map(({ p, due }) => `<button data-nav="patients/${p.id}/overview">${icon("calendar")}<span><b>${esc(dName(p))}</b><small>${due < today() ? "Retorno atrasado desde " : "Retorno previsto para "}${fmt(due)}</small></span>${icon("arrow")}</button>`).join("") : "<p>Nenhum retorno vencendo nos próximos 7 dias.</p>"
   }</section>`;
 }
 

@@ -53,7 +53,6 @@ Object.assign(ACTIONS, {
         ["calendar", "Agendar atendimento", "appointment"],
         ["patients", "Novo paciente", "patient"],
         ["doc", "Nova evolução", "note"],
-        ["ai", "Usar minha IA", "ai-nav"],
       ]
         .map(([i, t, a]) => `<button class="quick" data-action="${a}">${icon(i)}${t}</button>`)
         .join("")}</div>`,
@@ -106,6 +105,28 @@ Object.assign(ACTIONS, {
   "auth-back"() {
     authMode = "auto";
     authScreen();
+  },
+  "go-back"() {
+    if ($("#dialog").open) {
+      if (recorder) {
+        toast("Encerre a gravação antes de voltar.");
+        return;
+      }
+      if (modalStack.length) {
+        $("#dialog").innerHTML = modalStack.pop();
+        if (typeof tourSync === "function") tourSync();
+      } else closeModal();
+      return;
+    }
+    if (!state) {
+      if (authMode === "new") {
+        authMode = "auto";
+        authScreen();
+      }
+      return;
+    }
+    const prev = routeTrail[routeTrail.length - 2];
+    if (prev) navTo(prev);
   },
   "ai-nav"() {
     closeModal();

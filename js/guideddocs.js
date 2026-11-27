@@ -163,7 +163,7 @@ function receiptText(f, { patient: p, profile: pr, charges }) {
     `RECIBO Nº ${f.number}`,
     `Valor: ${money(total)} (${extenso(total)})`,
     "",
-    `Recebi de ${f.payerName}, CPF ${fmtDoc(f.payerCpf)}, a importância de ${money(total)} (${extenso(total)}), referente a ${f.service}, prestados a ${p.name}${p.cpf ? ", CPF " + fmtDoc(p.cpf) : ""}, nas seguintes datas: ${f.sessions}.`,
+    `Recebi de ${f.payerName}, CPF ${fmtDoc(f.payerCpf)}, a importância de ${money(total)} (${extenso(total)}), referente a ${f.service}, prestados a ${dName(p)}${p.cpf ? ", CPF " + fmtDoc(p.cpf) : ""}, nas seguintes datas: ${f.sessions}.`,
     "",
     "Pagamento(s) recebido(s):",
     ...pays.map((x) => `- ${fmt(x.date)} · ${x.method} · ${money(x.amount)} (${x.description})`),
@@ -262,7 +262,7 @@ function receiptForm(patientId, id) {
     .flatMap((c) => c.payments.map((x) => ({ ...x, description: c.description })))
     .sort((a, b) => b.date.localeCompare(a.date));
   if (!pays.length) {
-    modal("Recibo para reembolso", `<div class="banner warn">Nenhum pagamento registrado para ${esc(p.name)}. Registre o recebimento no Financeiro antes de emitir o recibo.</div>`);
+    modal("Recibo para reembolso", `<div class="banner warn">Nenhum pagamento registrado para ${esc(dName(p))}. Registre o recebimento no Financeiro antes de emitir o recibo.</div>`);
     return;
   }
   const since = new Date(Date.now() - 60 * 86400000).toISOString().slice(0, 10),
@@ -270,7 +270,7 @@ function receiptForm(patientId, id) {
   const used = (pid) => receiptsOf(patientId).find((r) => r.id !== id && r.fields?.paymentIds?.includes(pid));
   modal(
     "Recibo para reembolso",
-    `${guidedHidden("Recibo para reembolso", id)}<input type="hidden" name="patientId" value="${esc(patientId)}"><p class="small muted">Paciente: <b>${esc(p.name)}</b></p><div class="fields"><div class="full"><b class="small">1. Pagamentos que entram no recibo</b>${pays.map((x, i) => `<label class="check"><input type="checkbox" name="pay_${esc(x.id)}" ${f.paymentIds ? (f.paymentIds.includes(x.id) ? "checked" : "") : i === 0 ? "checked" : ""}><span>${fmt(x.date)} · ${esc(x.method)} · ${money(x.amount)} · ${esc(x.description)}${used(x.id) ? ` · <i>já consta no recibo nº ${esc(used(x.id).fields.number)}</i>` : ""}</span></label>`).join("")}</div>${field("2. Nome de quem pagou", "payerName", f.payerName || p.name, "text", 'required maxlength="140"')}${field("CPF de quem pagou", "payerCpf", f.payerCpf || p.cpf || "", "text", 'required inputmode="numeric" maxlength="18"')}${field("3. Serviço prestado", "service", f.service || "atendimento psicológico individual", "text", 'required maxlength="200"')}${area("4. Datas das sessões", "sessions", f.sessions || suggest, 'required rows="2" maxlength="1000" placeholder="Ex.: 03/11, 10/11, 17/11 e 24/11/2026"')}</div><p class="form-note">Sugestão das datas: sessões concluídas nos últimos 60 dias. Confira antes de salvar. O recibo não inclui diagnóstico nem CID.</p>${guidedNote()}`,
+    `${guidedHidden("Recibo para reembolso", id)}<input type="hidden" name="patientId" value="${esc(patientId)}"><p class="small muted">Paciente: <b>${esc(dName(p))}</b></p><div class="fields"><div class="full"><b class="small">1. Pagamentos que entram no recibo</b>${pays.map((x, i) => `<label class="check"><input type="checkbox" name="pay_${esc(x.id)}" ${f.paymentIds ? (f.paymentIds.includes(x.id) ? "checked" : "") : i === 0 ? "checked" : ""}><span>${fmt(x.date)} · ${esc(x.method)} · ${money(x.amount)} · ${esc(x.description)}${used(x.id) ? ` · <i>já consta no recibo nº ${esc(used(x.id).fields.number)}</i>` : ""}</span></label>`).join("")}</div>${field("2. Nome de quem pagou", "payerName", f.payerName || p.name, "text", 'required maxlength="140"')}${field("CPF de quem pagou", "payerCpf", f.payerCpf || p.cpf || "", "text", 'required inputmode="numeric" maxlength="18"')}${field("3. Serviço prestado", "service", f.service || "atendimento psicológico individual", "text", 'required maxlength="200"')}${area("4. Datas das sessões", "sessions", f.sessions || suggest, 'required rows="2" maxlength="1000" placeholder="Ex.: 03/11, 10/11, 17/11 e 24/11/2026"')}</div><p class="form-note">Sugestão das datas: sessões concluídas nos últimos 60 dias. Confira antes de salvar. O recibo não inclui diagnóstico nem CID.</p>${guidedNote()}`,
     "guided-doc",
     "Salvar rascunho",
   );
@@ -321,7 +321,7 @@ function documentChooser(patientId = "") {
 function docExtraSignature(d) {
   if (!["Termo de consentimento", "Contrato terapêutico"].includes(d.type)) return "";
   const p = d.snapshot?.patient || pBy(d.patientId);
-  return `<p>________________________________<br>${esc(p.name)}${d.fields?.guardian ? " · responsável: " + esc(d.fields.guardian) : ""}</p><p>Assinatura do paciente ou responsável legal</p>`;
+  return `<p>________________________________<br>${esc(dName(p))}${d.fields?.guardian ? " · responsável: " + esc(d.fields.guardian) : ""}</p><p>Assinatura do paciente ou responsável legal</p>`;
 }
 
 Object.assign(ACTIONS, {

@@ -8,7 +8,7 @@ function patientForm(id) {
   const p = pBy(id) || {};
   modal(
     id ? "Editar paciente" : "Novo paciente",
-    `<input type="hidden" name="id" value="${esc(id || "")}"><div class="fields">${field("Nome completo *", "name", p.name, "text", 'required maxlength="140"')}${field("Nome social", "social", p.social, "text", 'maxlength="140"')}${field("Nascimento", "birth", p.birth, "date", `max="${today()}"`)}${select("Situação", "status", ["Em acompanhamento", "Em avaliação", "Pausa", "Alta", "Arquivado"], p.status || "Em acompanhamento")}${field("WhatsApp / telefone", "phone", p.phone, "tel", 'maxlength="25"')}${field("E-mail", "email", p.email, "email", 'maxlength="150"')}${field("Ocupação", "occupation", p.occupation, "text", 'maxlength="150"')}${field("CPF (usado em recibos de reembolso)", "cpf", p.cpf ? fmtDoc(p.cpf) : "", "text", 'inputmode="numeric" maxlength="14"')}${select("Preferência de contato", "contact", ["Não definido", "WhatsApp autorizado", "Telefone", "E-mail"], p.contact || "Não definido")}${field("Responsável legal e vínculo (quando aplicável)", "guardian", p.guardian, "text", 'maxlength="300"')}${field("Contato de emergência / vínculo", "emergency", p.emergency, "text", 'maxlength="300"')}${area("Endereço (se necessário)", "address", p.address, 'maxlength="500"')}</div><p class="form-note layout-end">Colete somente as informações necessárias ao atendimento.</p>`,
+    `<input type="hidden" name="id" value="${esc(id || "")}"><div class="fields compact">${field("Nome completo *", "name", p.name, "text", 'required maxlength="140"')}${field("Nome social", "social", p.social, "text", 'maxlength="140"')}${field("Nascimento", "birth", p.birth, "date", `max="${today()}"`)}${field("CPF (usado em recibos de reembolso)", "cpf", p.cpf ? fmtDoc(p.cpf) : "", "text", 'inputmode="numeric" maxlength="14"')}${field("WhatsApp / telefone", "phone", p.phone, "tel", 'maxlength="25"')}${field("E-mail", "email", p.email, "email", 'maxlength="150"')}${field("Ocupação", "occupation", p.occupation, "text", 'maxlength="150"')}${select("Grau de risco", "risk", ["Não avaliado", "Baixo", "Moderado", "Alto"], p.risk || "Não avaliado")}${select("Preferência de contato", "contact", ["Não definido", "WhatsApp autorizado", "Telefone", "E-mail"], p.contact || "Não definido")}${field("Responsável legal e vínculo (quando aplicável)", "guardian", p.guardian, "text", 'maxlength="300"')}${field("Contato de emergência / vínculo", "emergency", p.emergency, "text", 'maxlength="300"')}${select("Situação", "status", ["Em acompanhamento", "Em avaliação", "Pausa", "Alta", "Arquivado"], p.status || "Em acompanhamento")}${area("Endereço (se necessário)", "address", p.address, 'maxlength="500" rows="1"')}</div><p class="form-note layout-end">Colete somente as informações necessárias ao atendimento.</p>`,
     "patient",
   );
 }
@@ -230,6 +230,7 @@ Object.assign(SUBMITS, {
           phone: v.phone,
           email: v.email,
           occupation: v.occupation,
+          risk: v.risk || "Não avaliado",
           cpf: digits(v.cpf),
           status: v.status,
           contact: v.contact,
