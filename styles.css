@@ -56,3 +56,17 @@ fieldset.private-box{margin-left:0;margin-right:0}
 .fields.compact{gap:7px 14px}.fields.compact label{gap:2px;font-size:12px;line-height:1.2}.fields.compact input,.fields.compact select{min-height:34px;padding:4px 10px;font-size:13px}.fields.compact textarea{min-height:34px;padding:6px 10px;line-height:1.3;font-size:13px}dialog:has(.fields.compact){width:min(640px,calc(100% - 30px))}dialog:has(.fields.compact) .dialog-head{padding:10px 22px 4px}dialog:has(.fields.compact) .dialog-head h2{font-size:22px}dialog:has(.fields.compact) .dialog-head .icon-btn{min-height:36px}dialog:has(.fields.compact) .dialog-body{padding:0 22px 10px}dialog:has(.fields.compact) .dialog-actions{padding-top:6px}dialog:has(.fields.compact) .dialog-actions .btn{min-height:38px;padding:6px 16px}dialog:has(.fields.compact) .form-note{margin:5px 0 0;font-size:11px}dialog:has(.fields.compact) .error{margin:0}dialog:has(.fields.compact) .error:empty{display:none}
 
 .btn-voltar{display:inline-flex;align-items:center;gap:7px;background:#2b5f95;color:#fff;border:1px solid #214b77;border-radius:10px;min-height:38px;padding:6px 15px 6px 11px;font-size:14px;font-weight:650;flex-shrink:0}.btn-voltar:hover{background:#214b77}.btn-voltar.off,.btn-voltar:disabled{opacity:.4;cursor:default}.btn-voltar:focus-visible{outline:3px solid #7fb0e0}.btn-voltar .icon{width:18px;height:18px}.topbar-left{display:flex;align-items:center;gap:16px;min-width:0}.dialog-head h2{flex:1}.auth-form{position:relative}.auth-form>.btn-voltar{position:absolute;top:18px;left:18px}@media(max-width:760px){.topbar-left{gap:10px}.crumb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}@media print{.btn-voltar{display:none!important}}
+.soon-list{border-left-color:#b8893b}
+.receivable small .due-note{color:#806029}
+
+/* v1.07.1 — Financeiro: visões Por mês e Fluxo (mesmas cores do app) */
+.flux{padding:8px 14px;overflow:hidden}
+.flux-row{display:grid;grid-template-columns:minmax(78px,1.1fr) 1fr 1fr 1fr;gap:8px;align-items:center;width:100%;padding:11px 4px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+.flux-row>:first-child{text-align:left;font-weight:600}
+button.flux-row{cursor:pointer;border-radius:8px}
+button.flux-row:hover{background:var(--sage)}
+.flux-row.vazio{opacity:.55}
+.flux-row.hoje>:first-child{color:var(--gold);font-weight:800}
+.flux-head{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700;background:#f1f2ea;border-radius:8px}
+.flux-head.total{color:var(--ink);font-size:13px}
+@media(max-width:760px){.flux{padding:6px 8px}.flux-row{font-size:11.5px;gap:4px;padding:10px 2px}.flux-head{font-size:9.5px}}

@@ -94,7 +94,19 @@ function makeDemo(kind = "psicologia") {
       category: "Consultório",
       amount: 12000,
     },
+    // Exemplo de despesa no cartão de crédito (em aberto até a fatura ser paga).
+    {
+      id: "e2",
+      date: today(),
+      description: "Material de escritório no cartão — exemplo",
+      category: "Materiais",
+      amount: 8990,
+      method: "cartao",
+      dueDate: cardDueDate(today(), 10),
+      paidDate: "",
+    },
   ];
+  d.profile.cardDay = 10; // dia de vencimento do cartão (exemplo)
   if (kind === "psiquiatria") {
     d.profile.name = "Rafael Souza";
     d.profile.crp = "CRM Demonstração";

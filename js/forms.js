@@ -36,7 +36,7 @@ function appointmentForm(id, patientId, date, packageId = "") {
             "1",
           )
         : ""
-    }${area("Observação administrativa", "note", a.note, 'maxlength="1500" placeholder="Evite informações clínicas nesta área."')}</div>${id ? `<div class="actions layout-end">${btn("Abrir ficha", "open-patient", `data-id="${a.patientId}"`, "secondary small")}${btn("Registrar evolução", "note", `data-patient="${a.patientId}"`, "secondary small")}</div>` : ""}`,
+    }${area("Observação administrativa", "note", a.note, 'maxlength="1500" placeholder="Evite informações clínicas nesta área."')}</div>${id ? `<div class="actions layout-end">${btn("Abrir ficha", "open-patient", `data-id="${a.patientId}"`, "secondary small")}${btn("Registrar evolução", "note", `data-patient="${a.patientId}"`, "secondary small")}${btn(icon("wallet") + "Pagamento", "appt-pay", `data-id="${id}"`, "secondary small")}</div>${chargeOfAppointment(id) ? `<p class="form-note">${balance(chargeOfAppointment(id)) === 0 ? "Pagamento registrado: quitado" : "Pagamento parcial: saldo " + money(balance(chargeOfAppointment(id)))} no Financeiro.</p>` : ""}` : ""}`,
     "appointment",
   );
 }
@@ -69,6 +69,25 @@ function noteForm(id, patientId, parent, appointmentId = "") {
     form.elements.date.value = state.appointments.find((a) => a.id === appointmentId).date;
   }
 }
+const PAY_METHODS = ["Pix", "Dinheiro", "Cartão", "Transferência", "Outro"];
+/** Recebível ligado a um atendimento (criado pelo botão Pagamento da agenda). */
+const chargeOfAppointment = (id) => state.charges.find((c) => c.appointmentId === id);
+/** Botão Pagamento do atendimento: data e valor; grava no financeiro com o nome do paciente. */
+function apptPayForm(id) {
+  const a = state.appointments.find((x) => x.id === id);
+  if (!a) return;
+  const c = chargeOfAppointment(id);
+  if (c && balance(c) === 0) {
+    toast("Este atendimento já está quitado no Financeiro.");
+    return;
+  }
+  modal(
+    "Pagamento do atendimento",
+    `<input type="hidden" name="id" value="${id}"><div class="banner">${esc(pName(a.patientId))} · ${fmt(a.date)} às ${esc(a.time)}${c ? ` · Saldo: <b>${money(balance(c))}</b>` : ""}</div><div class="fields">${field("Data do pagamento *", "payDate", today(), "date", `required max="${today()}"`)}${field("Valor (R$) *", "amount", c ? (balance(c) / 100).toFixed(2) : "", "number", `required min="0.01" ${c ? `max="${balance(c) / 100}"` : ""} step="0.01"`)}${select("Forma de pagamento", "method", PAY_METHODS)}</div><p class="form-note layout-end">O pagamento vai para o Financeiro com o nome do paciente e a data informada.</p>`,
+    "appt-pay",
+    "Registrar pagamento",
+  );
+}
 function chargeForm(patientId) {
   if (!state.patients.length) {
     patientForm();
@@ -76,7 +95,7 @@ function chargeForm(patientId) {
   }
   modal(
     "Novo recebível",
-    `<div class="fields">${patientSelect(patientId)}${field("Vencimento", "date", today(), "date", "required")}${field("Descrição", "description", "Sessão individual", "text", 'required maxlength="200"')}${field("Valor (R$)", "amount", "", "number", 'required min="0.01" step="0.01"')}</div><p class="form-note layout-end">O pagamento será registrado separadamente quando recebido.</p>`,
+    `<div class="fields">${patientSelect(patientId)}${field("Vencimento", "date", today(), "date", "required")}${field("Descrição", "description", "Sessão individual", "text", 'required maxlength="200"')}${field("Valor (R$)", "amount", "", "number", 'required min="0.01" step="0.01"')}${field("Data do pagamento (opcional)", "payDate", "", "date", `max="${today()}"`)}${select("Forma de pagamento", "method", PAY_METHODS)}</div><p class="form-note layout-end">Deixe a data do pagamento em branco se ainda não recebeu: o recebível fica em aberto. Com a data preenchida, o pagamento é registrado e o recebível já fica quitado.</p>`,
     "charge",
   );
 }
@@ -115,8 +134,9 @@ function overlaps(a, b) {
 // ---------------------------------------------------------------------------
 function expenseForm() {
   modal(
-    "Despesa paga",
-    `<div class="fields">${field("Descrição", "description", "", "text", 'required maxlength="200"')}${select("Categoria", "category", ["Consultório", "Materiais", "Formação", "Serviços", "Outros"])}${field("Data do pagamento", "date", today(), "date", "required")}${field("Valor (R$)", "amount", "", "number", 'required min="0.01" step="0.01"')}</div>`,
+    "Despesa",
+    // Pagamento: à vista (paga na data) ou cartão de crédito (fica em aberto até a fatura ser paga).
+    `<div class="fields">${field("Descrição", "description", "", "text", 'required maxlength="200"')}${select("Categoria", "category", ["Consultório", "Materiais", "Formação", "Serviços", "Outros"])}${select("Pagamento", "method", [["vista", "À vista"], ["cartao", "Cartão de crédito"]])}${field("Data da compra ou do pagamento", "date", today(), "date", "required")}${field("Valor (R$)", "amount", "", "number", 'required min="0.01" step="0.01"')}</div><p class="form-note">No cartão, a despesa fica em aberto até você marcar a fatura como paga. O vencimento é calculado pelo dia cadastrado em Perfil profissional.</p>`,
     "expense",
   );
 }
@@ -124,7 +144,7 @@ function profileForm() {
   const p = state.profile;
   modal(
     "Perfil profissional",
-    `<div class="fields">${field("Nome profissional", "name", p.name, "text", 'required maxlength="140"')}${field(KI().council, "crp", p.crp, "text", 'maxlength="30"')}${field("Cidade", "city", p.city, "text", 'maxlength="100"')}${field("E-mail", "email", p.email, "email", 'maxlength="150"')}${field("Título profissional", "title", p.title || KI().title, "text", 'maxlength="100"')}${field("Nome do consultório", "clinic", p.clinic || "", "text", 'maxlength="140"')}${field("Abordagem / área de atuação", "approach", p.approach || "", "text", 'maxlength="140"')}${field("CPF ou CNPJ (usado em recibos)", "document", p.document ? fmtDoc(p.document) : "", "text", 'inputmode="numeric" maxlength="18"')}${area("Endereço do consultório (usado em recibos)", "address", p.address || "", 'maxlength="300" rows="2"')}</div>`,
+    `<div class="fields">${field("Nome profissional", "name", p.name, "text", 'required maxlength="140"')}${field(KI().council, "crp", p.crp, "text", 'maxlength="30"')}${field("Cidade", "city", p.city, "text", 'maxlength="100"')}${field("E-mail", "email", p.email, "email", 'maxlength="150"')}${field("Título profissional", "title", p.title || KI().title, "text", 'maxlength="100"')}${field("Nome do consultório", "clinic", p.clinic || "", "text", 'maxlength="140"')}${field("Abordagem / área de atuação", "approach", p.approach || "", "text", 'maxlength="140"')}${field("CPF ou CNPJ (usado em recibos)", "document", p.document ? fmtDoc(p.document) : "", "text", 'inputmode="numeric" maxlength="18"')}${area("Endereço do consultório (usado em recibos)", "address", p.address || "", 'maxlength="300" rows="2"')}${field("Dia de vencimento do cartão de crédito (1 a 31)", "cardDay", p.cardDay || "", "number", 'min="1" max="31" step="1" inputmode="numeric"')}</div>`,
     "profile",
   );
 }
@@ -180,6 +200,7 @@ Object.assign(ACTIONS, {
   charge: (b) => chargeForm(b.dataset.patient),
   expense: () => expenseForm(),
   payment: (b) => paymentForm(b.dataset.id),
+  "appt-pay": (b) => apptPayForm(b.dataset.id),
   consent: (b) => consentForm(b.dataset.patient),
   profile: () => profileForm(),
   drafts: () => draftsModal(),
@@ -379,6 +400,7 @@ Object.assign(SUBMITS, {
   async charge(v) {
     const n = amount(v.amount);
     if (!pBy(v.patientId)) throw Error("Paciente inválido.");
+    const payDate = checkPayDate(v.payDate); // vazio = em aberto
     await commit(
       (d) =>
         d.charges.push({
@@ -387,17 +409,53 @@ Object.assign(SUBMITS, {
           date: v.date,
           description: v.description,
           amount: n,
-          payments: [],
+          // data do pagamento preenchida: grava o pagamento do valor total e o recebível nasce quitado
+          payments: payDate ? [{ id: uid(), amount: n, date: payDate, method: v.method || "Pix" }] : [],
         }),
-      "Recebível criado",
+      payDate ? "Recebível criado e quitado" : "Recebível criado",
       v.patientId,
     );
     closeModal();
-    toast("Recebível salvo.");
+    toast(payDate ? "Recebível salvo e quitado." : "Recebível salvo.");
+  },
+
+  /** Pagamento direto do atendimento: usa o recebível já ligado à sessão ou cria um novo, e quita o valor informado. */
+  async "appt-pay"(v) {
+    const a = state.appointments.find((x) => x.id === v.id);
+    if (!a) throw Error("Atendimento não encontrado.");
+    const n = amount(v.amount),
+      payDate = checkPayDate(v.payDate);
+    if (!payDate) throw Error("Informe a data do pagamento.");
+    let who = pName(a.patientId);
+    await commit(
+      (d) => {
+        let c = d.charges.find((x) => x.appointmentId === v.id);
+        if (c && balance(c) === 0) throw Error("Este atendimento já está quitado.");
+        if (!c) {
+          // primeira cobrança do atendimento: vencimento = data do atendimento, valor = o informado
+          c = {
+            id: uid(),
+            patientId: a.patientId,
+            appointmentId: a.id,
+            date: a.date,
+            description: `Atendimento de ${fmt(a.date)} às ${a.time}`,
+            amount: n,
+            payments: [],
+          };
+          d.charges.push(c);
+        } else if (n > balance(c)) throw Error("Pagamento maior que o saldo atual.");
+        c.payments.push({ id: uid(), amount: n, date: payDate, method: v.method || "Pix" });
+      },
+      "Pagamento do atendimento registrado",
+      a.patientId,
+    );
+    closeModal();
+    toast(`Pagamento de ${who} registrado em ${fmt(payDate)}.`);
   },
 
   async payment(v) {
     const n = amount(v.amount);
+    checkPayDate(v.date);
     await commit(
       (d) => {
         const c = d.charges.find((c) => c.id === v.id);
@@ -413,6 +471,14 @@ Object.assign(SUBMITS, {
 
   async expense(v) {
     const n = amount(v.amount);
+    // Cartão de crédito: guarda o vencimento da fatura e deixa a despesa em aberto (paidDate vazio).
+    let extra = { method: "vista" };
+    if (v.method === "cartao") {
+      const cd = Number(state.profile.cardDay);
+      if (!(cd >= 1 && cd <= 31))
+        throw Error("Cadastre o dia de vencimento do cartão em Perfil profissional antes de lançar no cartão.");
+      extra = { method: "cartao", dueDate: cardDueDate(v.date, cd), paidDate: "" };
+    }
     await commit(
       (d) =>
         d.expenses.push({
@@ -421,11 +487,12 @@ Object.assign(SUBMITS, {
           description: v.description,
           category: v.category,
           amount: n,
+          ...extra,
         }),
       "Despesa registrada",
     );
     closeModal();
-    toast("Despesa salva.");
+    toast(v.method === "cartao" ? "Despesa lançada no cartão (em aberto)." : "Despesa salva.");
   },
 
   async consent(v) {
@@ -449,6 +516,8 @@ Object.assign(SUBMITS, {
 
   async profile(v) {
     if (v.document.trim() && !validDoc(v.document)) throw Error("CPF ou CNPJ inválido. Confira os números.");
+    if (v.cardDay && !(Number.isInteger(Number(v.cardDay)) && v.cardDay >= 1 && v.cardDay <= 31))
+      throw Error("O dia de vencimento do cartão deve ser um número de 1 a 31.");
     await commit((d) => {
       d.profile = {
         ...d.profile,
@@ -461,6 +530,7 @@ Object.assign(SUBMITS, {
         approach: v.approach,
         document: digits(v.document),
         address: v.address,
+        cardDay: v.cardDay ? Number(v.cardDay) : 0, // 0 = não cadastrado
       };
     }, "Perfil atualizado");
     closeModal();

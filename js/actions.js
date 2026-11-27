@@ -7,7 +7,7 @@
 function help() {
   modal(
     "Primeiros passos",
-    `<div class="stack"><p><b>1. Cadastre os pacientes.</b><br><span class="small muted">Abra Pacientes e preencha somente os dados necessários.</span></p><p><b>2. Organize os encontros.</b><br><span class="small muted">Na Agenda, escolha mês e ano. Novos horários são verificados para evitar sobreposição.</span></p><p><b>3. Registre a evolução.</b><br><span class="small muted">Salve como rascunho, revise e finalize. Depois de finalizado, use um adendo.</span></p><p><b>4. Registre os pagamentos.</b><br><span class="small muted">Crie um recebível e dê baixa no valor efetivamente recebido, inclusive parcialmente.</span></p><p><b>5. Exporte seu backup.</b><br><span class="small muted">O app não sincroniza aparelhos. Guarde uma cópia criptografada fora do navegador e conserve a senha.</span></p><div class="actions">${btn(icon("help") + "Abrir o tutorial guiado", "tour-menu", "", "secondary")}</div><div class="banner">Minha IA conecta o Ollama instalado no computador, testa uma resposta e organiza texto dentro do app. Consulte Como instalar na tela Minha IA.</div><div class="art-strip"><img src="./assets/ideias.jpg" alt="Ilustração de cérebro e lâmpada"><p>Modelos e organização apoiam o trabalho. O registro e a avaliação permanecem sob responsabilidade profissional.</p></div><img class="support-quote" src="./assets/acolhimento.jpg" alt="Você não precisa estar no limite para procurar ajuda. Cuidar da mente também é autocuidado."></div>`,
+    `<div class="stack"><p><b>1. Cadastre os pacientes.</b><br><span class="small muted">Abra Pacientes e preencha somente os dados necessários.</span></p><p><b>2. Organize os encontros.</b><br><span class="small muted">Na Agenda, escolha mês e ano. Novos horários são verificados para evitar sobreposição.</span></p><p><b>3. Registre a evolução.</b><br><span class="small muted">Salve como rascunho, revise e finalize. Depois de finalizado, use um adendo.</span></p><p><b>4. Registre os pagamentos.</b><br><span class="small muted">Crie um recebível e dê baixa no valor efetivamente recebido, inclusive parcialmente.</span></p><p><b>5. Exporte seu backup.</b><br><span class="small muted">O app não sincroniza aparelhos. Guarde uma cópia criptografada fora do navegador e conserve a senha.</span></p><div class="actions">${btn(icon("help") + "Abrir o tutorial guiado", "tour-menu", "", "secondary")}</div><div class="art-strip"><img src="./assets/ideias.jpg" alt="Ilustração de cérebro e lâmpada"><p>O app organiza o trabalho. O registro e a avaliação permanecem sob responsabilidade profissional.</p></div><img class="support-quote" src="./assets/acolhimento.jpg" alt="Você não precisa estar no limite para procurar ajuda. Cuidar da mente também é autocuidado."></div>`,
   );
 }
 
@@ -33,7 +33,6 @@ async function lockSpace() {
   if ($("#dialog").open && !confirm("Fechar a edição e bloquear? Alterações ainda não salvas serão descartadas."))
     return;
   closeModal();
-  resetAI();
   state = null;
   key = null;
   demo = false;
@@ -127,10 +126,16 @@ Object.assign(ACTIONS, {
     }
     const prev = routeTrail[routeTrail.length - 2];
     if (prev) navTo(prev);
-  },
-  "ai-nav"() {
-    closeModal();
-    navTo("assistant");
+    else if (demo) {
+      // a demonstração foi aberta pela tela de entrada (ou pelo painel do desenvolvedor): volta para lá
+      const wasDev = devMode;
+      lockSpace().then(() => {
+        if (wasDev && !state) {
+          devOK = true;
+          devPanel();
+        }
+      });
+    }
   },
   day(b) {
     selectedDay = b.dataset.date;
@@ -183,14 +188,7 @@ Object.assign(ACTIONS, {
 // registrado em ACTIONS / SUBMITS por cada módulo.
 // ---------------------------------------------------------------------------
 
-/** Ações da IA têm controle próprio de espera (podem durar minutos) e ignoram `busy`. */
-const AI_ACTIONS = ["ai-help", "ai-detect", "ai-test", "ai-cancel", "ai-disconnect"];
-
 async function action(name, b) {
-  if (AI_ACTIONS.includes(name)) {
-    await aiAction(name);
-    return;
-  }
   if (busy) {
     toast("Aguarde o salvamento em andamento.");
     return;

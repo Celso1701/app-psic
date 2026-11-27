@@ -5,7 +5,7 @@
 // (btn, field, select…), consultas ao estado e os registros ACTIONS/SUBMITS.
 // Não acessa o banco nem a rede.
 // ===========================================================================
-const VERSION = "1.06.7",
+const VERSION = "1.07.1",
   DB_NAME = "psicologia-local-v1",
   STORE = "vault",
   ITER = 310000;
@@ -283,6 +283,42 @@ function patientSelect(id = "", allowBlank = false) {
 }
 function getForm(f) {
   return Object.fromEntries(new FormData(f));
+}
+// ---------------------------------------------------------------------------
+// Rotinas do financeiro, adaptadas do modelo corsyncimoveis (só a lógica de
+// "em aberto x realizado"; nada de licença, teste grátis ou cartão de crédito):
+//  • um recebível sem pagamento (ou com saldo) está EM ABERTO;
+//  • com a data do pagamento informada, o pagamento é gravado e o saldo zera (QUITADO);
+//  • "atrasados" = vencimento anterior a hoje; "próximos" = de hoje até hoje + 3 dias.
+// ---------------------------------------------------------------------------
+/** Dias de hoje até a data ISO (negativo = já passou, 0 = hoje). */
+function daysUntil(iso) {
+  const a = new Date(today() + "T12:00:00"),
+    b = new Date(iso + "T12:00:00");
+  return Math.round((b - a) / 86400000);
+}
+/** Frase curta sobre o vencimento: "venceu há 3 dias", "vence hoje", "vence amanhã"... */
+function dueText(iso) {
+  const n = daysUntil(iso);
+  if (n < 0) return n === -1 ? "venceu ontem" : `venceu há ${-n} dias`;
+  if (n === 0) return "vence hoje";
+  return n === 1 ? "vence amanhã" : `vence em ${n} dias`;
+}
+/** Separa os recebíveis com saldo em atrasados e próximos 3 dias (ordenados por data). */
+function openCharges(list) {
+  const byDate = (a, b) => a.date.localeCompare(b.date),
+    open = list.filter((c) => balance(c) > 0);
+  return {
+    late: open.filter((c) => daysUntil(c.date) < 0).sort(byDate),
+    soon: open.filter((c) => daysUntil(c.date) >= 0 && daysUntil(c.date) <= 3).sort(byDate),
+  };
+}
+/** Confere a data de um pagamento: formato válido e nunca no futuro. Vazio é aceito (em aberto). */
+function checkPayDate(d) {
+  if (!d) return "";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || isNaN(new Date(d + "T12:00:00"))) throw Error("Data do pagamento inválida.");
+  if (d > today()) throw Error("A data do pagamento não pode ser futura. Deixe em branco se ainda não recebeu.");
+  return d;
 }
 function amount(v) {
   const n = Number(v);

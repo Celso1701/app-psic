@@ -3,7 +3,7 @@
 // records.js — registro documental × anotação pessoal
 // O registro documental (evoluções, em `notes`) é o que o acompanhamento precisa documentar e pode
 // ser solicitado pelo paciente. A anotação pessoal (`privateNotes`) é do profissional: não entra em
-// exportações, em documentos emitidos nem na Minha IA. Anexos de instrumentos de avaliação ficam
+// exportações nem em documentos emitidos. Anexos de instrumentos de avaliação ficam
 // na pasta restrita (`files[].restricted`), também fora das exportações.
 // As orientações do app são um apoio; confirme o enquadramento com a Resolução CFP 001/2009 e o CRP.
 // ===========================================================================
@@ -21,7 +21,7 @@ function privateNoteForm(patientId, noteId, id) {
   if (!pBy(pid)) throw Error("Selecione um paciente.");
   modal(
     id ? "Editar anotação pessoal" : "Nova anotação pessoal",
-    `<input type="hidden" name="id" value="${esc(id || "")}"><input type="hidden" name="patientId" value="${esc(pid)}"><input type="hidden" name="noteId" value="${esc(pn?.noteId || noteId || "")}"><div class="private-box"><b>${icon("lock")} Só você vê.</b> Fora do registro documental: não entra nas exportações do paciente, em documentos nem na Minha IA. Continua no backup criptografado do espaço.</div><p class="small muted">Paciente: <b>${esc(pName(pid))}</b>${note ? " · evolução de " + fmt(note.date) : ""}</p><div class="fields">${field("Data", "date", pn?.date || note?.date || today(), "date", "required")}${area("Anotação", "text", pn?.text || "", 'required rows="7" maxlength="30000"')}</div>`,
+    `<input type="hidden" name="id" value="${esc(id || "")}"><input type="hidden" name="patientId" value="${esc(pid)}"><input type="hidden" name="noteId" value="${esc(pn?.noteId || noteId || "")}"><div class="private-box"><b>${icon("lock")} Só você vê.</b> Fora do registro documental: não entra nas exportações do paciente, nem em documentos. Continua no backup criptografado do espaço.</div><p class="small muted">Paciente: <b>${esc(pName(pid))}</b>${note ? " · evolução de " + fmt(note.date) : ""}</p><div class="fields">${field("Data", "date", pn?.date || note?.date || today(), "date", "required")}${area("Anotação", "text", pn?.text || "", 'required rows="7" maxlength="30000"')}</div>`,
     "private-note",
   );
 }

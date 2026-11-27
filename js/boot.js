@@ -32,7 +32,7 @@ document.addEventListener("submit", async (e) => {
   if (error) error.textContent = "";
   try {
     await submit(f.dataset.form, f);
-    pageDirty = f.dataset.form === "ai-generate" && !!aiWork.result;
+    pageDirty = false;
   } catch (err) {
     if (error && error.isConnected) error.textContent = err.message || "Não foi possível salvar.";
     else toast(err.message || "Não foi possível salvar.");
@@ -71,6 +71,18 @@ document.addEventListener("change", (e) => {
       render();
     }
   }
+  if (e.target.id === "fluxo-ini" || e.target.id === "fluxo-fim") {
+    const ini = $("#fluxo-ini").value,
+      fim = $("#fluxo-fim").value;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(ini) && /^\d{4}-\d{2}-\d{2}$/.test(fim)) {
+      if (fim < ini) toast("A data final não pode ser anterior à inicial.");
+      else {
+        fluxoIni = ini;
+        fluxoFim = fim;
+        render();
+      }
+    }
+  }
   if (e.target.id === "finance-month" && /^\d{4}-\d{2}$/.test(e.target.value)) {
     financeMonth = e.target.value;
     render();
@@ -81,7 +93,7 @@ window.addEventListener("hashchange", () => {
   window.scrollTo(0, 0);
 });
 window.addEventListener("beforeunload", (e) => {
-  if (recorder || busy || aiInFlight || pageDirty || $("#dialog").open) {
+  if (recorder || busy || pageDirty || $("#dialog").open) {
     e.preventDefault();
     e.returnValue = "";
   }
@@ -108,7 +120,6 @@ setInterval(() => {
     !pageDirty &&
     Date.now() - lastActivity > 15 * 60000
   ) {
-    resetAI();
     if (typeof tourStop === "function") tourStop();
     state = null;
     key = null;

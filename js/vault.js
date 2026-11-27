@@ -129,6 +129,8 @@ function validateData(d) {
     throw Error("Regra de retorno inválida no backup.");
   if (!Number.isInteger(d.profile.retentionYears) || d.profile.retentionYears < 1 || d.profile.retentionYears > 100)
     throw Error("Prazo de guarda inválido no backup.");
+  const cd = d.profile.cardDay;
+  if (cd !== undefined && !(Number.isInteger(cd) && cd >= 0 && cd <= 31)) throw Error("Dia do cartão inválido no backup.");
   const pids = new Set(d.patients.map((p) => p.id));
   for (const c of ["medications", "allergies", "exams", "scales"])
     for (const x of d[c]) if (!pids.has(x.patientId)) throw Error("Registro clínico sem paciente no backup.");
@@ -379,7 +381,6 @@ Object.assign(SUBMITS, {
     if (!(await passwordOpensSpace(v.password, null))) throw Error("Senha incorreta. Nada foi apagado.");
     await wipeDevice();
     closeModal();
-    resetAI();
     if (typeof tourStop === "function") tourStop();
     state = null;
     key = null;
